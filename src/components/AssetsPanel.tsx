@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { Download, Search, X, ZoomIn, ZoomOut } from "lucide-react"
 import { ASM_SERVICES, type AsmServiceRecord, type AsmServiceScreenshot } from "@/data/asmData"
+import { AssetFullDetail } from "@/components/AssetFullDetail"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
+import { TechIcon } from "@/components/TechIcon"
 import {
   DEFAULT_ACTIVE_FILTERS,
   UnifiedCascadeFilter,
@@ -156,17 +158,24 @@ export function AssetsPanel() {
   const [activeTab, setActiveTab] = useState<AssetSubTab>("Services")
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useState<ActiveFilterMap>(DEFAULT_ACTIVE_FILTERS)
+  const [selectedAsset, setSelectedAsset] = useState<AsmServiceRecord | null>(null)
+  const [fullPageAsset, setFullPageAsset] = useState<AsmServiceRecord | null>(null)
   const [lightboxShot, setLightboxShot] = useState<AsmServiceRecord | null>(null)
   const [shotZoom, setShotZoom] = useState<number>(1)
 
   useEffect(() => {
-    if (!lightboxShot) return
+    if (!lightboxShot && !selectedAsset) return
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxShot(null)
+      if (e.key !== "Escape") return
+      if (lightboxShot) {
+        setLightboxShot(null)
+      } else {
+        setSelectedAsset(null)
+      }
     }
     window.addEventListener("keydown", handleEsc)
     return () => window.removeEventListener("keydown", handleEsc)
-  }, [lightboxShot])
+  }, [lightboxShot, selectedAsset])
 
   const openScreenshotDialog = (record: AsmServiceRecord) => {
     if (!record.screenshot) return
@@ -585,52 +594,105 @@ export function AssetsPanel() {
     {
       key: "service",
       header: "Service",
+      headerClassName: "text-left",
       render: (row) => (
-        <>
+        <div className="min-w-[230px] max-w-[300px] space-y-1.5">
+          {/* Top identity row */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[13px] font-medium text-[#F4F6FA]">
+            <span className="text-[13px] font-semibold text-foreground">
               {row.host}:{row.port}
             </span>
             {row.statusCode && <StatusCodePill code={row.statusCode} />}
             {row.shadowIt && (
-              <span className="rounded-[3px] border border-[#4D2C36] bg-[#2D1D26] px-1.5 py-[1px] text-[10px] font-medium text-[#D16B74]">
+              <span className="rounded-full border border-red-500/40 bg-red-500/12 px-1.5 py-[1px] text-[10px] font-medium text-red-600 dark:text-red-400">
                 Shadow IT
               </span>
             )}
           </div>
-          {row.title && <div className="mt-0.5 text-[11px] text-[#98A0B2]">{row.title}</div>}
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-[4px] border border-white/[0.07] bg-[#161C2A] px-1.5 py-[1px] font-mono text-[10.5px] text-[#CBD2DF]">
+
+          {row.title && (
+            <div className="truncate text-[11px] text-muted-foreground" title={row.title}>
+              {row.title}
+            </div>
+          )}
+
+          {/* Neat wrap of metadata chips */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] font-mono text-[10.5px] font-medium text-foreground">
               {row.ip}
             </span>
             <RiskBadge risk={row.riskLevel} />
+            <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] font-mono text-[10px] font-medium text-foreground">
+              {row.protocol}
+            </span>
+            {row.bannerChip &&
+              row.bannerChip.toLowerCase() !== row.dataSource.toLowerCase() && (
+                <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
+                  {row.bannerChip}
+                </span>
+              )}
+            <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
+              {row.dataSource}
+            </span>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#838C9E]">
-            <span>{row.protocol}</span>
-            {row.bannerChip && (
-              <span className="rounded-[3px] border border-white/[0.06] bg-[#161C2A] px-1.5 py-[0.5px] text-[10px] text-[#BCC3D1]">
-                {row.bannerChip}
-              </span>
-            )}
-          </div>
-        </>
+        </div>
       ),
     },
     {
       key: "dns",
       header: "DNS",
-      render: (row) => (
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-full border border-white/[0.08] bg-[#161C2A] px-1 text-[10px] font-semibold text-[#85A5C8]">
-            {row.dnsType}
-          </span>
-          <span className="font-mono text-[11.5px] text-[#DCE2EE]">{row.dnsValue}</span>
-        </div>
-      ),
+      headerClassName: "text-left w-[195px]",
+      cellClassName: "w-[195px]",
+      render: (row) => {
+        // Vary DNS record chips realistically per service instead of repeating all 4 on every row
+        const records: Array<{ type: string; value: string }> = [
+          { type: row.dnsType, value: row.dnsValue },
+        ]
+        const hash = row.id.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+        const isMailHost = row.host.startsWith("mx") || row.host.includes("mail") || row.dnsType === "MX"
+        const isRootOrPrimary = row.port === 443 && hash % 3 === 0
+
+        if (row.dnsType !== "A" && hash % 2 === 0) {
+          records.push({ type: "A", value: row.ip })
+        }
+        if (isMailHost || (isRootOrPrimary && hash % 2 === 0)) {
+          records.push({
+            type: "MX",
+            value: `${row.domain.replace(/\./g, "-")}.mail.protection.outlook.com`,
+          })
+        }
+        if (isRootOrPrimary) {
+          records.push({ type: "NS", value: "ns31.domaincontrol.com" })
+        }
+        if (hash % 4 === 1) {
+          records.push({ type: "TXT", value: `google-site-verifi...${row.domain}` })
+        }
+
+        return (
+          <div className="space-y-1.5">
+            {records.map((rec, idx) => (
+              <div
+                key={`${rec.type}-${idx}`}
+                className="flex items-center gap-1.5"
+                title={`${rec.type} ${rec.value}`}
+              >
+                <span className="inline-flex h-[18px] min-w-[32px] shrink-0 items-center justify-center rounded-full border border-border bg-muted/60 px-1.5 text-[9.5px] font-semibold tracking-wide text-foreground">
+                  {rec.type}
+                </span>
+                <span className="max-w-[145px] truncate font-mono text-[11px] text-foreground/90">
+                  {rec.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        )
+      },
     },
     {
       key: "screenshot",
       header: "Screenshot",
+      headerClassName: "w-[150px]",
+      cellClassName: "w-[150px]",
       render: (row) => (
         <ScreenshotThumbnail
           shot={row.screenshot}
@@ -643,7 +705,7 @@ export function AssetsPanel() {
       header: "Technologies",
       render: (row) =>
         row.technologies.length > 0 ? (
-          <div className="flex max-w-[168px] flex-wrap gap-1">
+          <div className="flex min-w-[140px] max-w-[230px] flex-wrap items-center gap-1.5">
             {row.technologies.map((tech) => (
               <button
                 key={tech}
@@ -652,14 +714,15 @@ export function AssetsPanel() {
                   e.stopPropagation()
                   setSearch(tech)
                 }}
-                className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] px-1.5 py-[1.5px] text-[10.5px] text-[#DCE2EE] transition-colors hover:border-[#85A5C8] hover:text-white"
+                className="inline-flex h-[22px] items-center gap-1.5 rounded-[4px] border border-border bg-card px-2 text-[10.5px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary/60 hover:bg-accent"
               >
-                {tech}
+                <TechIcon name={tech} className="h-3 w-3 shrink-0" />
+                <span>{tech}</span>
               </button>
             ))}
           </div>
         ) : (
-          <span className="text-[12px] text-[#6E788E]">—</span>
+          <span className="text-[12px] text-muted-foreground">—</span>
         ),
     },
     {
@@ -781,6 +844,14 @@ export function AssetsPanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
+      {fullPageAsset ? (
+        <AssetFullDetail
+          asset={fullPageAsset}
+          onBack={() => setFullPageAsset(null)}
+          onOpenScreenshot={openScreenshotDialog}
+        />
+      ) : (
+        <>
       {/* Pinned Header + Export Buttons */}
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
         <div>
@@ -864,6 +935,7 @@ export function AssetsPanel() {
             data={filteredServices}
             columns={serviceColumns}
             getRowKey={(row) => row.id}
+            onRowClick={(row) => setSelectedAsset(row)}
           />
         </>
       )}
@@ -1226,6 +1298,297 @@ export function AssetsPanel() {
         </div>
       )}
 
+        </>
+      )}
+
+      {/* Asset Right Slide-Over Detail Panel */}
+      {selectedAsset && (() => {
+        const asset = selectedAsset
+        const isHttps = asset.port === 443 || asset.port === 8443 || asset.bannerChip?.toLowerCase().includes("https")
+        const webAddress = `${isHttps ? "https" : "http"}://${asset.host}${asset.port === 80 || asset.port === 443 ? "" : `:${asset.port}`}`
+        const tlsStatus = !asset.certificate
+          ? "None"
+          : asset.certificate.daysLeft <= 0
+            ? "Expired"
+            : asset.certificate.daysLeft < 30
+              ? "Expiring"
+              : "Valid"
+        const certEndDate = asset.certificate
+          ? new Date(Date.UTC(2026, 11, 23 + asset.certificate.daysLeft)).toLocaleDateString("en-US", {
+              month: "short",
+              day: "2-digit",
+              year: "numeric",
+              timeZone: "UTC",
+            })
+          : "—"
+        const shot = asset.screenshot
+        const isShotLight = shot?.theme === "light"
+        const isShotConsole = shot?.theme === "console"
+
+        return (
+          <div className="fixed inset-0 z-40 flex justify-end">
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
+              onClick={() => setSelectedAsset(null)}
+            />
+
+            {/* Slide-Over Drawer */}
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Details for ${asset.host}:${asset.port}`}
+              className="relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-border bg-card text-foreground shadow-2xl animate-in slide-in-from-right-4 duration-200"
+            >
+              {/* Sticky Header */}
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+                <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+                  {asset.host}:{asset.port}
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close asset details"
+                  onClick={() => setSelectedAsset(null)}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Scrollable Sections */}
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+                {/* General Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    General
+                  </div>
+                  <div className="space-y-2.5 p-4 text-[12.5px]">
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Host</span>
+                      <span className="truncate font-medium text-foreground">{asset.host}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">HTTP status</span>
+                      <span>
+                        {asset.statusCode ? (
+                          <StatusCodePill code={asset.statusCode} />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">IP addresses</span>
+                      <span className="font-medium tabular-nums text-foreground">{asset.ip}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Title</span>
+                      <span className="truncate font-medium text-foreground">{asset.title || "—"}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Web server</span>
+                      <span className="font-medium text-foreground">
+                        {asset.webServer || asset.technologies[0] || "—"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">TLS certificate</span>
+                      <span className="font-medium text-foreground">{tlsStatus}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Last seen</span>
+                      <span className="font-medium tabular-nums text-foreground">{asset.time}</span>
+                    </div>
+
+                    {/* Screenshot Preview */}
+                    {shot && (
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          onClick={() => openScreenshotDialog(asset)}
+                          title={`Screenshot of ${asset.host}:${asset.port} — click to zoom`}
+                          className={`group relative flex h-[196px] w-full cursor-zoom-in flex-col overflow-hidden rounded-[6px] border border-border text-left transition-all hover:border-primary ${
+                            isShotLight ? "bg-[#F4F6FA]" : isShotConsole ? "bg-[#0F1523]" : "bg-[#192030]"
+                          }`}
+                        >
+                          <div
+                            className={`flex h-6 shrink-0 items-center gap-1.5 border-b px-3 ${
+                              isShotLight
+                                ? "border-[#E2E8F0] bg-[#E8EDF4]"
+                                : "border-white/[0.06] bg-[#121726]"
+                            }`}
+                          >
+                            <span className="h-2 w-2 rounded-full bg-[#D16B74]/85" />
+                            <span className="h-2 w-2 rounded-full bg-[#E0975C]/85" />
+                            <span className="h-2 w-2 rounded-full bg-[#4CD4A9]/85" />
+                            <span
+                              className={`ml-2 truncate text-[10px] ${
+                                isShotLight ? "text-[#475569]" : "text-[#8B95AA]"
+                              }`}
+                            >
+                              {shot.urlBar}
+                            </span>
+                          </div>
+                          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+                            <span
+                              className={`text-[10px] font-medium uppercase tracking-wider ${
+                                isShotLight ? "text-[#3B5BFE]" : "text-[#85A5C8]"
+                              }`}
+                            >
+                              {shot.brand}
+                            </span>
+                            <div
+                              className={`mt-1.5 text-[24px] font-semibold tracking-tight ${
+                                isShotLight
+                                  ? "text-[#1E293B]/60"
+                                  : isShotConsole
+                                    ? "text-[#7D9BFF]"
+                                    : "text-[#F4F6FA]"
+                              }`}
+                            >
+                              {shot.title}
+                            </div>
+                            <div
+                              className={`mt-1 max-w-xs text-[11px] ${
+                                isShotLight ? "text-[#64748B]" : "text-[#94A3B8]"
+                              }`}
+                            >
+                              {shot.subtitle}
+                            </div>
+                          </div>
+                          <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
+                            <ZoomIn className="h-3 w-3" />
+                            Zoom
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Network Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    Network
+                  </div>
+                  <div className="space-y-2.5 p-4 text-[12.5px]">
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Port</span>
+                      <span className="font-medium tabular-nums text-foreground">{asset.port}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Protocol</span>
+                      <span className="font-medium text-foreground">{asset.protocol}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Service</span>
+                      <span className="font-medium text-foreground">
+                        {asset.bannerChip || `${isHttps ? "https" : "http"} ${asset.webServer || asset.protocol}`}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Web address</span>
+                      <a
+                        href={webAddress}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="truncate font-medium text-primary hover:underline"
+                      >
+                        {webAddress}
+                      </a>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Certificate Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    Certificate
+                  </div>
+                  {asset.certificate ? (
+                    <div className="space-y-2.5 p-4 text-[12.5px]">
+                      <div className="grid grid-cols-[118px_1fr] items-start gap-2">
+                        <span className="text-muted-foreground">Issuer</span>
+                        <span className="font-medium text-foreground">{asset.certificate.issuer}</span>
+                      </div>
+                      <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                        <span className="text-muted-foreground">Names</span>
+                        <span className="truncate font-medium text-foreground">{asset.certificate.subject}</span>
+                      </div>
+                      <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                        <span className="text-muted-foreground">Ends</span>
+                        <span className="font-medium tabular-nums text-foreground">{certEndDate}</span>
+                      </div>
+                      <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                        <span className="text-muted-foreground">Days left</span>
+                        <span className="font-medium tabular-nums text-foreground">{asset.certificate.daysLeft}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 text-[12.5px] text-muted-foreground">
+                      No TLS certificate detected for this service.
+                    </div>
+                  )}
+                </section>
+
+                {/* Technologies Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    Technologies
+                  </div>
+                  <div className="p-4">
+                    {asset.technologies.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {asset.technologies.map((tech) => (
+                          <span
+                            key={tech}
+                            className="inline-flex items-center gap-1.5 rounded-[5px] border border-border bg-muted/60 px-2.5 py-1 text-[11.5px] font-medium text-foreground"
+                          >
+                            <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
+                            <span>{tech}</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[12.5px] text-muted-foreground">—</span>
+                    )}
+                  </div>
+                </section>
+
+                {/* DNS Records Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    DNS records
+                  </div>
+                  <div className="flex items-center gap-3 p-4 text-[12.5px]">
+                    <span className="inline-flex min-w-[26px] items-center justify-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                      {asset.dnsType}
+                    </span>
+                    <span className="truncate font-medium tabular-nums text-foreground">
+                      {asset.dnsValue}
+                    </span>
+                  </div>
+                </section>
+              </div>
+
+              {/* Sticky Footer */}
+              <div className="flex shrink-0 items-center justify-end border-t border-border bg-card px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAsset(null)
+                    setFullPageAsset(asset)
+                  }}
+                  className="inline-flex items-center justify-center rounded-[6px] bg-primary px-4 py-2 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  View full page
+                </button>
+              </div>
+            </aside>
+          </div>
+        )
+      })()}
+
       {/* Screenshot Zoom-In Dialog Box */}
       {lightboxShot && lightboxShot.screenshot && (() => {
         const shot = lightboxShot.screenshot
@@ -1237,24 +1600,24 @@ export function AssetsPanel() {
             role="dialog"
             aria-modal="true"
             aria-label={`Screenshot preview for ${lightboxShot.host}:${lightboxShot.port}`}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px] animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px] animate-in fade-in duration-150"
             onClick={() => setLightboxShot(null)}
           >
             <div
-              className="w-full max-w-3xl overflow-hidden rounded-[8px] border border-white/[0.12] bg-[#212735] shadow-2xl animate-in zoom-in-95 fade-in duration-200"
+              className="w-full max-w-3xl overflow-hidden rounded-[8px] border border-border bg-card text-foreground shadow-2xl animate-in zoom-in-95 fade-in duration-200"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Dialog Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#1A202E] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/50 px-5 py-3.5">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15.5px] font-medium text-[#F4F6FA]">
+                    <span className="text-[15.5px] font-medium text-foreground">
                       {lightboxShot.host}:{lightboxShot.port}
                     </span>
                     <RiskBadge risk={lightboxShot.riskLevel} />
                     {lightboxShot.statusCode && <StatusCodePill code={lightboxShot.statusCode} />}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[#98A0B2]">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
                     <span className="font-mono">{lightboxShot.ip}</span>
                     <span>·</span>
                     <span>{shot.subtitle}</span>
@@ -1263,23 +1626,23 @@ export function AssetsPanel() {
 
                 <div className="flex items-center gap-2">
                   {/* Interactive Zoom Controls */}
-                  <div className="flex items-center gap-1 rounded-[5px] border border-white/[0.08] bg-[#131826] p-1">
+                  <div className="flex items-center gap-1 rounded-[5px] border border-border bg-background p-1">
                     <button
                       type="button"
                       aria-label="Zoom out screenshot"
                       onClick={() => setShotZoom((z) => Math.max(0.85, Number((z - 0.25).toFixed(2))))}
-                      className="rounded p-1 text-[#98A0B2] hover:bg-white/[0.08] hover:text-white"
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                     >
                       <ZoomOut className="h-[14px] w-[14px]" />
                     </button>
-                    <span className="min-w-[42px] text-center text-[11px] font-medium tabular-nums text-[#D8DFEC]">
+                    <span className="min-w-[42px] text-center text-[11px] font-medium tabular-nums text-foreground">
                       {Math.round(shotZoom * 100)}%
                     </span>
                     <button
                       type="button"
                       aria-label="Zoom in screenshot"
                       onClick={() => setShotZoom((z) => Math.min(2, Number((z + 0.25).toFixed(2))))}
-                      className="rounded p-1 text-[#98A0B2] hover:bg-white/[0.08] hover:text-white"
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                     >
                       <ZoomIn className="h-[14px] w-[14px]" />
                     </button>
@@ -1289,7 +1652,7 @@ export function AssetsPanel() {
                     type="button"
                     aria-label="Close screenshot dialog"
                     onClick={() => setLightboxShot(null)}
-                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/[0.1] bg-[#293142] px-2.5 py-1.5 text-[12px] font-medium text-[#EEF1F7] transition-colors hover:bg-[#353F54] hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                     <span>Close</span>
@@ -1298,7 +1661,7 @@ export function AssetsPanel() {
               </div>
 
               {/* Zoomable Browser Screenshot Stage */}
-              <div className="max-h-[70vh] overflow-auto bg-[#111725] p-5">
+              <div className="max-h-[70vh] overflow-auto bg-muted/30 p-5">
                 <div
                   onClick={() => setShotZoom((z) => (z >= 1.5 ? 1 : Number((z + 0.25).toFixed(2))))}
                   title="Click screenshot to toggle zoom"
@@ -1306,7 +1669,7 @@ export function AssetsPanel() {
                     transform: `scale(${shotZoom})`,
                     transformOrigin: "top center",
                   }}
-                  className={`mx-auto max-w-[640px] cursor-zoom-in overflow-hidden rounded-[7px] border border-white/[0.12] shadow-2xl transition-transform duration-200 ${
+                  className={`mx-auto max-w-[640px] cursor-zoom-in overflow-hidden rounded-[7px] border border-border shadow-2xl transition-transform duration-200 ${
                     isLight ? "bg-[#EFF3F8]" : isConsole ? "bg-[#0E1320]" : "bg-[#192030]"
                   }`}
                 >
@@ -1379,7 +1742,7 @@ export function AssetsPanel() {
                         }`}
                       />
                       <div className="flex gap-2">
-                        <div className="h-7 flex-1 rounded bg-[#364EE4]" />
+                        <div className="h-7 flex-1 rounded bg-primary" />
                         <div
                           className={`h-7 w-20 rounded ${
                             isLight ? "bg-[#E2E8F0]" : "bg-[#242D42]"
@@ -1392,7 +1755,7 @@ export function AssetsPanel() {
               </div>
 
               {/* Dialog Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#1A202E] px-5 py-2.5 text-[11.5px] text-[#838C9E]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-5 py-2.5 text-[11.5px] text-muted-foreground">
                 <span>Captured: {lightboxShot.time} · Stack: {lightboxShot.technologies.join(", ") || lightboxShot.protocol}</span>
                 <span>Click preview to zoom or press Esc to close</span>
               </div>

@@ -29,11 +29,11 @@ import {
 } from "@/components/icons"
 import { ThreatActorCard } from "@/components/ThreatActorCard"
 import { TopBarControls } from "@/components/TopBarControls"
+import { AsmDashboardOverview } from "@/components/AsmDashboardOverview"
 import {
   AsmAskView,
   AsmAssetsView,
   AsmChangesView,
-  AsmDashboardView,
   AsmEnginesView,
   AsmExposureView,
   AsmFindingsView,
@@ -148,7 +148,7 @@ export function App() {
   const renderMainContent = () => {
     switch (activeNav) {
       case "dashboard":
-        return <AsmDashboardView onNavigate={setActiveNav} />
+        return <AsmDashboardOverview onNavigate={setActiveNav} />
       case "ask":
         return <AsmAskView />
       case "targets":
@@ -162,7 +162,7 @@ export function App() {
       case "findings":
         return <AsmFindingsView />
       case "exposure":
-        return <AsmExposureView onNavigate={setActiveNav} />
+        return <AsmExposureView />
       case "changes":
         return <AsmChangesView />
       case "report-export":
@@ -361,8 +361,8 @@ export function App() {
       <div className="flex min-h-0 flex-1">
         {/* Expandable / Collapsible Navigation Sidebar */}
         <aside
-          className={`flex shrink-0 flex-col border-r border-white/[0.04] bg-[#212735] transition-all duration-200 ${
-            sidebarExpanded ? "w-[228px]" : "w-[76px]"
+          className={`flex shrink-0 flex-col overflow-x-hidden border-r border-white/[0.04] bg-[#212735] transition-all duration-200 ${
+            sidebarExpanded ? "w-[228px]" : "w-[96px]"
           }`}
         >
           {/* Sidebar Expand / Collapse Control */}
@@ -381,13 +381,13 @@ export function App() {
               onClick={() => setSidebarExpanded((v) => !v)}
               aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
               title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-              className="flex items-center justify-center rounded-[4px] p-1 text-[#9BA5B8] transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="flex items-center justify-center rounded-[4px] p-1 transition-colors hover:bg-accent"
             >
               <SidebarCollapseIcon collapsed={!sidebarExpanded} />
             </button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto py-1" aria-label="Main navigation">
+          <nav className="flex-1 overflow-x-hidden overflow-y-auto py-1" aria-label="Main navigation">
             {NAV_GROUPS.map((group, gIdx) => (
               <div
                 key={group.section ?? `group-${gIdx}`}
@@ -419,7 +419,7 @@ export function App() {
                     >
                       {isActive && (
                         <span
-                          className="absolute inset-y-0 left-0 w-[3px]"
+                          className="mono-accent-bar absolute inset-y-0 left-0 w-[3px]"
                           style={{
                             background:
                               "linear-gradient(180deg, #3D62F5 0%, #364EE4 100%)",
@@ -447,15 +447,15 @@ export function App() {
           </nav>
         </aside>
 
-        {/* Main Content Canvas (Pinned Header Shell; zero wasted bottom padding) */}
+        {/* Main Content Canvas (Dashboard & Topology pinned; all other pages & inner pages scrollable) */}
         <main
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
-            activeNav === "topology" ? "p-3.5" : "px-[24px] pt-[16px] pb-[12px]"
+          className={`app-canvas-bg flex min-h-0 min-w-0 flex-1 flex-col ${
+            activeNav === "dashboard" || activeNav === "topology"
+              ? "overflow-hidden"
+              : "overflow-y-auto"
+          } ${
+            activeNav === "topology" ? "p-3.5" : "px-3.5 pt-3.5 pb-3 sm:px-[24px] sm:pt-[16px] sm:pb-[12px]"
           }`}
-          style={{
-            background:
-              "linear-gradient(108deg, #161C2A 0%, #131928 45%, #0D1323 100%)",
-          }}
         >
           {renderMainContent()}
         </main>

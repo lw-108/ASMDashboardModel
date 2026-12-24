@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Check, ChevronDown, ChevronRight, SlidersHorizontal, X } from "lucide-react"
+import { ChevronDown, ChevronRight, SlidersHorizontal, X } from "lucide-react"
 
 export interface FilterNode {
   id: string
@@ -78,13 +78,14 @@ export function UnifiedCascadeFilter({
     }
   }, [])
 
-  // Build visible cascading columns dynamically up to 4 levels deep (Deep -> Deeper -> Deepest)
+  // Build visible cascading columns dynamically to arbitrary depth (Deep -> Deeper -> Deepest)
   const columns: Array<{ level: number; title: string; nodes: FilterNode[]; activeId?: string }> = [
     { level: 0, title: "Category", nodes: tree, activeId: path[0] },
   ]
 
   let currentNodes = tree
-  for (let depth = 0; depth < 3; depth++) {
+  let depth = 0
+  while (depth < 8) {
     const selectedId = path[depth]
     const found = currentNodes.find((n) => n.id === selectedId)
     if (found?.children && found.children.length > 0) {
@@ -95,6 +96,7 @@ export function UnifiedCascadeFilter({
         activeId: path[depth + 1],
       })
       currentNodes = found.children
+      depth += 1
     } else {
       break
     }
@@ -140,21 +142,21 @@ export function UnifiedCascadeFilter({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className={`inline-flex items-center gap-2 rounded-[5px] border px-3 py-[6px] text-[12.5px] font-medium transition-colors ${
+        className={`inline-flex h-8 items-center gap-2 rounded-md border px-3 text-[12px] font-medium shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
           open || activeChips.length > 0
-            ? "border-[#5B7CFA] bg-[#1C2847] text-[#F4F6FA]"
-            : "border-white/[0.08] bg-[#212735] text-[#D1D7E4] hover:border-[#85A5C8] hover:text-white"
+            ? "border-primary bg-accent text-accent-foreground"
+            : "border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
         }`}
       >
-        <SlidersHorizontal className="h-[13.5px] w-[13.5px] text-[#85A5C8]" />
+        <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
         <span>Filters</span>
         {activeChips.length > 0 && (
-          <span className="rounded-full bg-[#364EE4] px-1.5 py-[0.5px] text-[10.5px] font-semibold text-white">
+          <span className="rounded-full bg-primary px-1.5 py-[0.5px] text-[10.5px] font-semibold text-primary-foreground">
             {activeChips.length}
           </span>
         )}
         <ChevronDown
-          className={`h-[13.5px] w-[13.5px] text-[#8E9AAF] transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -162,14 +164,14 @@ export function UnifiedCascadeFilter({
       {activeChips.map((chip) => (
         <span
           key={`${chip.key}-${chip.value}`}
-          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#1C3554] bg-[#132238] px-2 py-[3px] text-[11.5px] text-[#4C92D4]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-transparent px-2 py-[3px] text-[11.5px] font-medium text-foreground"
         >
           <span>{chip.label}</span>
           <button
             type="button"
             aria-label={`Clear ${chip.label}`}
             onClick={() => onSelectLeaf(chip.key, chip.value)}
-            className="text-[#85A5C8] hover:text-white"
+            className="text-muted-foreground transition-colors hover:text-foreground"
           >
             <X className="h-[11px] w-[11px]" />
           </button>
@@ -180,7 +182,7 @@ export function UnifiedCascadeFilter({
         <button
           type="button"
           onClick={onReset}
-          className="text-[11.5px] text-[#8E98AB] underline-offset-2 hover:text-white hover:underline"
+          className="text-[11.5px] text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
         >
           Reset all
         </button>
@@ -188,16 +190,16 @@ export function UnifiedCascadeFilter({
 
       {/* Multi-Level Deep -> Deeper -> Deepest Scrollable Cascading Dropdown */}
       {open && (
-        <div className="absolute top-[calc(100%+8px)] left-0 z-40 max-w-[calc(100vw-48px)] overflow-x-auto rounded-[6px] border border-[#353D52] bg-[#212735] shadow-2xl">
-          <div className="flex w-max divide-x divide-white/[0.06]">
+        <div className="absolute top-[calc(100%+8px)] left-0 z-40 max-w-[calc(100vw-48px)] overflow-x-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl">
+          <div className="flex w-max divide-x divide-border">
             {columns.map((col) => (
-              <div key={`${col.level}-${col.title}`} className="flex w-[188px] shrink-0 flex-col">
-                <div className="border-b border-white/[0.06] bg-[#1C2230] px-3 py-2 text-[10.5px] font-semibold tracking-[0.06em] text-[#838C9E] uppercase">
+              <div key={`${col.level}-${col.title}`} className="flex w-[192px] shrink-0 flex-col">
+                <div className="border-b border-border bg-muted/60 px-3 py-2 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                   {col.title}
                 </div>
 
                 {/* Independently scrollable pane */}
-                <div className="max-h-[268px] overflow-y-auto p-1.5">
+                <div className="max-h-[268px] space-y-0.5 overflow-y-auto p-1.5">
                   {col.nodes.map((node) => {
                     const hasKids = Boolean(node.children && node.children.length > 0)
                     const isBranchActive = col.activeId === node.id
@@ -220,40 +222,34 @@ export function UnifiedCascadeFilter({
                             onSelectLeaf(node.filterKey, node.value)
                           }
                         }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-[4px] px-2.5 py-[6.5px] text-left text-[12px] transition-colors ${
+                        className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-[6.5px] text-left text-[12px] transition-colors ${
                           isSelected
-                            ? "bg-[#353945] font-medium text-white"
+                            ? "bg-primary font-medium text-primary-foreground"
                             : isBranchActive
-                              ? "bg-[#2B3242] text-[#F4F6FA]"
-                              : "text-[#BCC3D1] hover:bg-[#161C2A] hover:text-white"
+                              ? "bg-accent font-medium text-accent-foreground"
+                              : hasChildMatch
+                                ? "bg-primary/10 font-medium text-foreground hover:bg-accent"
+                                : "text-foreground/85 hover:bg-accent hover:text-accent-foreground"
                         }`}
                       >
-                        <span className="flex min-w-0 items-center gap-2">
-                          {!hasKids && (
-                            <span
-                              className={`flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-[3px] border ${
-                                isSelected
-                                  ? "border-[#5B7CFA] bg-[#364EE4] text-white"
-                                  : "border-white/[0.16] bg-[#161C2A]"
-                              }`}
-                            >
-                              {isSelected && <Check className="h-[10px] w-[10px]" strokeWidth={2.5} />}
-                            </span>
-                          )}
-                          <span className="truncate">{node.label}</span>
-                        </span>
+                        <span className="truncate">{node.label}</span>
 
                         <span className="flex shrink-0 items-center gap-1.5">
-                          {hasChildMatch && (
-                            <span className="h-[6px] w-[6px] rounded-full bg-[#5B7CFA]" />
-                          )}
                           {node.count !== undefined && (
-                            <span className="text-[10.5px] tabular-nums text-[#7B8498]">
+                            <span
+                              className={`text-[10.5px] tabular-nums ${
+                                isSelected ? "text-primary-foreground/85" : "text-muted-foreground"
+                              }`}
+                            >
                               {node.count}
                             </span>
                           )}
                           {hasKids && (
-                            <ChevronRight className="h-[13px] w-[13px] text-[#7B8498]" />
+                            <ChevronRight
+                              className={`h-[13px] w-[13px] ${
+                                isSelected ? "text-primary-foreground/85" : "text-muted-foreground"
+                              }`}
+                            />
                           )}
                         </span>
                       </button>
@@ -264,12 +260,12 @@ export function UnifiedCascadeFilter({
             ))}
           </div>
 
-          <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#1C2230] px-3 py-2 text-[11px] text-[#838C9E]">
+          <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/60 px-3 py-2 text-[11px] text-muted-foreground">
             <span>Sort: {filters.sortBy} · Hover or click categories to drill deeper</span>
             <button
               type="button"
               onClick={onReset}
-              className="font-medium text-[#85A5C8] hover:text-white"
+              className="font-medium text-primary transition-opacity hover:opacity-80"
             >
               Clear Filters
             </button>

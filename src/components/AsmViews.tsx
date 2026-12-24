@@ -1,18 +1,32 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
-  ASM_ASK_PRESETS,
+  Calendar,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  FileText,
+  Fingerprint,
+  KeyRound,
+  MoreHorizontal,
+  Play,
+  RefreshCw,
+  RotateCw,
+  Search,
+  ShieldCheck,
+  X,
+} from "lucide-react"
+import {
   ASM_CHANGES,
   ASM_ENGINES,
-  ASM_EXPOSURE_VECTORS,
   ASM_FINDINGS,
   ASM_INTEGRATIONS,
-  ASM_JOBS,
-  ASM_PLAN,
   ASM_REPORTS,
-  ASM_SCANS,
   ASM_SECURITY_SCORE,
+  ASM_SERVICES,
+  ASM_URLS,
   CLOUD_ASN_BREAKDOWN,
   EXPOSURE_BY_SEVERITY,
+  TOPOLOGY_GRAPH_NODES,
   type Severity,
 } from "@/data/asmData"
 import {
@@ -21,24 +35,24 @@ import {
   PostureTrendChart,
   SecurityScoreGauge,
 } from "@/components/Charts"
+import { AskAiChat } from "@/components/AskAiChat"
 import { AssetsPanel } from "@/components/AssetsPanel"
+import { ChangesPanel } from "@/components/ChangesPanel"
 import { DataTable } from "@/components/DataTable"
+import { ExposurePanel } from "@/components/ExposurePanel"
+import { JobRegistryView } from "@/components/JobRegistryView"
 import { FindingsPanel } from "@/components/FindingsPanel"
-import { ExposureVectorIcon } from "@/components/icons"
+import { PlanPanel } from "@/components/PlanPanel"
 import { TargetsPanel } from "@/components/TargetsPanel"
 import { TopologyPanel } from "@/components/TopologyPanel"
 import { UrlsPanel } from "@/components/UrlsPanel"
 
 function SeverityPill({ severity }: { severity: Severity }) {
-  const styles: Record<Severity, string> = {
-    Critical: "border-[#4D2C36] bg-[#2D1D26] text-[#D16B74]",
-    High: "border-[#543A28] bg-[#2E2219] text-[#E0975C]",
-    Medium: "border-[#2D3D6B] bg-[#182342] text-[#7D9BFF]",
-    Low: "border-[#1C3554] bg-[#132238] text-[#4C92D4]",
-    Info: "border-[#2D3548] bg-[#1C2230] text-[#98A0B2]",
-  }
   return (
-    <span className={`inline-flex items-center rounded-[3px] border px-2 py-[2px] text-[11px] font-medium ${styles[severity]}`}>
+    <span
+      data-severity={severity}
+      className="inline-flex items-center rounded-[4px] border px-2 py-[2px] text-[11px] font-medium"
+    >
       {severity}
     </span>
   )
@@ -84,11 +98,41 @@ export function AsmDashboardView({ onNavigate }: { onNavigate: (id: string) => v
         {/* Top Bento KPI Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {[
-            { label: "Total Discovered Assets", value: "4,812", sub: "318 Shadow IT / Unmanaged", accent: "from-[#1E2D4C] via-[#4458B8] to-[#B56183]", nav: "assets" },
-            { label: "Active Findings", value: "147", sub: "14 Critical · 38 High", accent: "from-[#1E2845] via-[#745AA1] to-[#D16B74]", nav: "findings" },
-            { label: "Exposed Risky Ports", value: "23", sub: "PostgreSQL, Redis, RDP, SSH", accent: "from-[#1E2D4C] via-[#3C52A8] to-[#92588B]", nav: "exposure" },
-            { label: "Certs Expiring < 30d", value: "19", sub: "3 Weak TLS 1.1 ciphers", accent: "from-[#1E2D4C] via-[#4E58B8] to-[#B65D7D]", nav: "urls" },
-            { label: "Mean Time to Remediate", value: "4.2d", sub: "86% SLA Compliance", accent: "from-[#1E2D4C] via-[#374A96] to-[#5B7CFA]", nav: "changes" },
+            {
+              label: "Total Discovered Assets",
+              value: String(ASM_SERVICES.length),
+              sub: `${ASM_SERVICES.filter((s) => s.shadowIt).length} Shadow IT / Unmanaged`,
+              accent: "from-[#1E2D4C] via-[#4458B8] to-[#B56183]",
+              nav: "assets",
+            },
+            {
+              label: "Active Findings",
+              value: String(ASM_FINDINGS.length),
+              sub: `${ASM_FINDINGS.filter((f) => f.severity === "Critical").length} Critical · ${ASM_FINDINGS.filter((f) => f.severity === "High").length} High`,
+              accent: "from-[#1E2845] via-[#745AA1] to-[#D16B74]",
+              nav: "findings",
+            },
+            {
+              label: "Exposed Risky Ports",
+              value: String(new Set(ASM_SERVICES.map((s) => s.port)).size),
+              sub: "PostgreSQL, Redis, RDP, SSH",
+              accent: "from-[#1E2D4C] via-[#3C52A8] to-[#92588B]",
+              nav: "exposure",
+            },
+            {
+              label: "Certs Expiring < 30d",
+              value: String(ASM_SERVICES.filter((s) => s.certificate && s.certificate.daysLeft < 30).length),
+              sub: `${ASM_SERVICES.filter((s) => s.certificate && s.certificate.daysLeft <= 0).length} Expired`,
+              accent: "from-[#1E2D4C] via-[#4E58B8] to-[#B65D7D]",
+              nav: "urls",
+            },
+            {
+              label: "Tracked Changes",
+              value: String(ASM_CHANGES.length),
+              sub: `${ASM_CHANGES.filter((c) => c.changeType === "Added").length} New · ${ASM_CHANGES.filter((c) => c.changeType !== "Added").length} Modified`,
+              accent: "from-[#1E2D4C] via-[#374A96] to-[#5B7CFA]",
+              nav: "changes",
+            },
           ].map((kpi) => (
             <button
               key={kpi.label}
@@ -333,88 +377,11 @@ export function AsmDashboardView({ onNavigate }: { onNavigate: (id: string) => v
   )
 }
 
-/* 2. Ask (AI ASM & Threat Analyst) */
+/* 2. Ask (AI Security Chat) */
 export function AsmAskView() {
-  const [selectedPromptIdx, setSelectedPromptIdx] = useState(0)
-  const [query, setQuery] = useState("")
-  const [customAnswer, setCustomAnswer] = useState<string | null>(null)
-
-  const active = ASM_ASK_PRESETS[selectedPromptIdx]
-
-  const handleAsk = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!query.trim()) return
-    setCustomAnswer(
-      `Analyzed 4,812 discovered assets, 147 active findings, and 15 tracked threat actors for "${query.trim()}": Highest priority exposure remains vpn.eu.acme-fin.com (CVE-2024-3400, CVSS 10.0) and staging-db-02.paybridge-eu.io (exposed PostgreSQL 5432). Immediate mitigation cuts critical external exposure by 43%.`
-    )
-  }
-
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Ask Acme AI"
-        subtitle="Natural-language interrogation across your external attack surface inventory, CVEs, and threat intelligence"
-        rightBadge="Context: 4,812 Assets · 147 Findings · 15 Actors"
-      />
-
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-
-      <form onSubmit={handleAsk} className="flex gap-3">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ask about exposed ports, shadow IT, CVEs exploited by tracked APTs, or score changes..."
-          className="flex-1 rounded-[6px] border border-[#35394A] bg-[#212735] px-4 py-3 text-[13.5px] text-[#F2F5FA] placeholder-[#7B8498] focus:border-[#5B7CFA] focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="rounded-[6px] bg-[#364EE4] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-[#445DF2]"
-        >
-          Analyze
-        </button>
-      </form>
-
-      <div className="flex flex-wrap gap-2">
-        {ASM_ASK_PRESETS.map((p, idx) => (
-          <button
-            key={p.prompt}
-            type="button"
-            onClick={() => {
-              setSelectedPromptIdx(idx)
-              setCustomAnswer(null)
-            }}
-            className={`rounded-[4px] border px-3 py-1.5 text-[12px] transition-colors ${
-              selectedPromptIdx === idx && !customAnswer
-                ? "border-[#5B7CFA] bg-[#1C2847] text-[#F2F5FA]"
-                : "border-white/[0.06] bg-[#212735] text-[#98A0B2] hover:text-white"
-            }`}
-          >
-            {p.prompt}
-          </button>
-        ))}
-      </div>
-
-      <div className="rounded-[6px] border border-white/[0.05] bg-[#212735] p-5">
-        <div className="text-[11px] tracking-wider text-[#85A5C8] uppercase">Intelligence Synthesis</div>
-        <h3 className="mt-1.5 text-[15.5px] font-medium text-[#F4F6FA]">
-          {customAnswer ? query : active.prompt}
-        </h3>
-        <p className="mt-3 text-[13.5px] leading-[1.6] text-[#C4C9D6]">
-          {customAnswer ?? active.answer}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.05] pt-3">
-          <span className="text-[11.5px] text-[#838C9E]">Referenced Assets:</span>
-          {active.referencedAssets.map((a) => (
-            <span
-              key={a}
-              className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11.5px] text-[#4C92D4]"
-            >
-              {a}
-            </span>
-          ))}
-        </div>
-      </div>
-      </div>
+    <div className="flex h-full min-h-0 flex-col">
+      <AskAiChat />
     </div>
   )
 }
@@ -445,104 +412,210 @@ export function AsmFindingsView() {
 }
 
 /* 8. Exposure */
-export function AsmExposureView({ onNavigate }: { onNavigate?: (navId: string) => void }) {
+export function AsmExposureView() {
+  return <ExposurePanel />
+}
+
+/* 9. Changes */
+export function AsmChangesView() {
+  return <ChangesPanel />
+}
+
+const DATA_EXPORT_CARDS: Array<{
+  id: string
+  category: string
+  name: string
+  description: string
+  records: string
+  size: string
+}> = [
+  {
+    id: "EXP-FINDINGS",
+    category: "Security",
+    name: "Findings and exposures",
+    description: "Confirmed findings of every status, exposures included.",
+    records: `${ASM_FINDINGS.length} rows`,
+    size: "1.4 MB",
+  },
+  {
+    id: "EXP-ASSETS",
+    category: "Attack Surface",
+    name: "Assets",
+    description: "Domains, hosts, addresses and web applications.",
+    records: `${TOPOLOGY_GRAPH_NODES.length} rows`,
+    size: "3.1 MB",
+  },
+  {
+    id: "EXP-SERVICES",
+    category: "Attack Surface",
+    name: "Services",
+    description: "One row per host and port, with its web details and certificate.",
+    records: `${ASM_SERVICES.length} rows`,
+    size: "820 KB",
+  },
+  {
+    id: "EXP-URLS",
+    category: "Attack Surface",
+    name: "URLs",
+    description: "Web addresses and where each was found.",
+    records: `${ASM_URLS.length} rows`,
+    size: "2.3 MB",
+  },
+  {
+    id: "EXP-CERTS",
+    category: "Cryptography",
+    name: "TLS certificates",
+    description: "Certificates served now and when they end.",
+    records: `${ASM_SERVICES.filter((s) => Boolean(s.certificate)).length} rows`,
+    size: "540 KB",
+  },
+  {
+    id: "EXP-DNS",
+    category: "Infrastructure",
+    name: "DNS records",
+    description: "What names and addresses answer in DNS.",
+    records: `${new Set(ASM_SERVICES.map((s) => `${s.dnsType}:${s.dnsValue}`)).size} rows`,
+    size: "1.1 MB",
+  },
+  {
+    id: "EXP-TECH",
+    category: "Stack",
+    name: "Technologies",
+    description: "Software detected, with how many services run it.",
+    records: `${new Set(ASM_SERVICES.flatMap((s) => s.technologies)).size} rows`,
+    size: "190 KB",
+  },
+  {
+    id: "EXP-IPS",
+    category: "Network",
+    name: "IP addresses",
+    description: "Addresses and how many services are on each.",
+    records: `${new Set(ASM_SERVICES.map((s) => s.ip)).size} rows`,
+    size: "680 KB",
+  },
+]
+
+/* 10. Report & Export */
+export function AsmReportsView() {
+  const [downloadedKey, setDownloadedKey] = useState<string | null>(null)
+  const [pdfPreparing, setPdfPreparing] = useState(false)
+
+  const handleCardExport = (
+    id: string,
+    title: string,
+    category: string,
+    meta: string,
+    format: "csv" | "xlsx"
+  ) => {
+    const key = `${id}-${format}`
+    setDownloadedKey(key)
+    const headers = ["ID", "Dataset", "Category", "Details", "Format"]
+    const row = [id, title, category, meta, format.toUpperCase()]
+      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+      .join(",")
+    const blob = new Blob([[headers.join(","), row].join("\n")], {
+      type:
+        format === "xlsx"
+          ? "application/vnd.ms-excel;charset=utf-8;"
+          : "text/csv;charset=utf-8;",
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.${format}`
+    a.click()
+    URL.revokeObjectURL(url)
+    window.setTimeout(() => setDownloadedKey((cur) => (cur === key ? null : cur)), 2000)
+  }
+
+  const handlePdfDownload = () => {
+    setPdfPreparing(true)
+    window.print()
+    window.setTimeout(() => setPdfPreparing(false), 2000)
+  }
+
+  const allCards = [
+    ...DATA_EXPORT_CARDS,
+    ...ASM_REPORTS.map((r) => ({
+      id: r.id,
+      category: r.framework,
+      name: r.name,
+      description: `Scope: ${r.scope}`,
+      records: r.generatedAt,
+      size: r.size,
+    })),
+  ]
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Exposure Posture Matrix"
-        subtitle="Attack-vector grouping across CVEs, open databases, cloud storage, web headers, and TLS hygiene"
-        rightBadge="5 Primary Vectors · 147 Findings"
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {ASM_EXPOSURE_VECTORS.map((v) => {
-            const isIncreasing = v.weeklyDelta.startsWith("+")
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-medium tracking-[-0.015em] text-foreground">
+            Report &amp; Export
+          </h1>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
+            Take the attack surface out of the application. Export datasets in CSV or XLSX, or download the full PDF report.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handlePdfDownload}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+        >
+          <FileText className="h-3.5 w-3.5" />
+          {pdfPreparing ? "Preparing PDF..." : "Download report (PDF)"}
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {allCards.map((card) => {
+            const csvDone = downloadedKey === `${card.id}-csv`
+            const xlsxDone = downloadedKey === `${card.id}-xlsx`
             return (
               <div
-                key={v.id}
-                className="flex flex-col justify-between rounded-[6px] border border-white/[0.05] bg-[#212735] p-5 transition-colors hover:border-[#3D62F5]/40"
+                key={card.id}
+                className="flex flex-col justify-between rounded-[8px] border border-border bg-card p-4 transition-colors hover:border-primary/40"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[6px] border border-white/[0.06] bg-[#161C2A]">
-                        <ExposureVectorIcon vector={v.iconKey} className="h-[23px] w-[23px]" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[10.5px] font-medium tracking-[0.04em] text-[#85A5C8] uppercase">
-                          {v.categoryTag}
-                        </div>
-                        <h3 className="mt-0.5 text-[15px] leading-snug font-medium text-[#F4F6FA]">
-                          {v.name}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 text-right">
-                      <div className="text-[20px] leading-none font-semibold tabular-nums text-[#EEF1F7]">
-                        {v.totalFindings}
-                      </div>
-                      <div
-                        className={`mt-1 text-[10.5px] font-medium ${
-                          isIncreasing ? "text-[#D16B74]" : "text-[#4C92D4]"
-                        }`}
-                      >
-                        {v.weeklyDelta}
-                      </div>
-                    </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-[4px] border border-border bg-muted/60 px-2 py-0.5 text-[10.5px] font-medium text-foreground">
+                      {card.category}
+                    </span>
+                    <span className="text-[11px] tabular-nums text-muted-foreground">
+                      {card.records} · {card.size}
+                    </span>
                   </div>
-
-                  <p className="mt-3 text-[12px] leading-[1.45] text-[#98A0B2]">{v.summary}</p>
-
-                  <div className="mt-3 rounded-[4px] border border-white/[0.04] bg-[#161C2A] px-3 py-2">
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] text-[#7B8498]">
-                      <span className="uppercase tracking-[0.04em]">Top Signal</span>
-                      <span>{v.slaCompliance}</span>
-                    </div>
-                    <div className="mt-1 truncate font-mono text-[11.5px] text-[#D8DFEC]">
-                      {v.topSignal}
-                    </div>
-                  </div>
+                  <h3 className="mt-2.5 text-[14px] font-semibold text-foreground">
+                    {card.name}
+                  </h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                    {card.description}
+                  </p>
                 </div>
 
-                <div className="mt-4">
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
-                    <span className="rounded-[3px] border border-[#4D2C36] bg-[#2D1D26] px-2 py-0.5 text-[#D16B74]">
-                      {v.critical} Critical
-                    </span>
-                    <span className="rounded-[3px] border border-[#543A28] bg-[#2E2219] px-2 py-0.5 text-[#E0975C]">
-                      {v.high} High
-                    </span>
-                    <span className="rounded-[3px] border border-[#2D3D6B] bg-[#182342] px-2 py-0.5 text-[#7D9BFF]">
-                      {v.medium} Med
-                    </span>
-                    <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[#4C92D4]">
-                      {v.affectedAssets} Assets
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between text-[11.5px] text-[#838C9E]">
-                    <span>Remediation Progress</span>
-                    <span className="font-medium tabular-nums text-[#EEF1F7]">{v.remediationRate}%</span>
-                  </div>
-                  <div className="mt-2 h-[3px] w-full rounded-full bg-[#161C2A]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#1E2D4C] via-[#4458B8] to-[#B56183]"
-                      style={{ width: `${v.remediationRate}%` }}
-                    />
-                  </div>
-
-                  {onNavigate && (
-                    <div className="mt-3 flex justify-end border-t border-white/[0.04] pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate("findings")}
-                        className="text-[11.5px] font-medium text-[#85A5C8] transition-colors hover:text-white"
-                      >
-                        Inspect vector findings →
-                      </button>
-                    </div>
-                  )}
+                <div className="mt-4 flex items-center justify-end gap-2 border-t border-border pt-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCardExport(card.id, card.name, card.category, card.description, "csv")
+                    }
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+                  >
+                    <Download className="h-3 w-3" />
+                    {csvDone ? "CSV ✓" : "CSV"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCardExport(card.id, card.name, card.category, card.description, "xlsx")
+                    }
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+                  >
+                    <FileSpreadsheet className="h-3 w-3" />
+                    {xlsxDone ? "XLSX ✓" : "XLSX"}
+                  </button>
                 </div>
               </div>
             )
@@ -553,166 +626,658 @@ export function AsmExposureView({ onNavigate }: { onNavigate?: (navId: string) =
   )
 }
 
-/* 9. Changes */
-export function AsmChangesView() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Surface Changes & Drift Log"
-        subtitle="Real-time changelog of newly spun-up assets, newly opened ports, certificate expirations, and decommissions"
-        rightBadge="Last 7 Days · 93 Added / 44 Removed"
-      />
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-        {ASM_CHANGES.map((c) => (
-          <div key={c.id} className="flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <SeverityPill severity={c.severity} />
-                <span className="rounded-[3px] bg-[#161C2A] px-2 py-0.5 text-[11px] font-medium text-[#85A5C8]">
-                  {c.changeType}
-                </span>
-                <span className="text-[14px] font-medium text-[#F4F6FA]">{c.asset}</span>
-              </div>
-              <p className="mt-1.5 text-[12.5px] text-[#BCC3D1]">{c.detail}</p>
-            </div>
-            <div className="text-right text-[11.5px] text-[#838C9E]">
-              <div>Target: {c.target}</div>
-              <div className="mt-0.5">{c.timestamp}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/* 10. Report & Export */
-export function AsmReportsView() {
-  const [downloadedId, setDownloadedId] = useState<string | null>(null)
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Report & Export"
-        subtitle="Executive attack surface briefs, compliance framework audits, and raw inventory exports"
-        rightBadge="Automated Weekly Digest Active"
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        {ASM_REPORTS.map((r) => (
-          <div key={r.id} className="flex flex-col justify-between rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11px] font-medium text-[#4C92D4]">
-                  {r.framework}
-                </span>
-                <span className="text-[11px] text-[#838C9E]">{r.generatedAt} · {r.size}</span>
-              </div>
-              <h3 className="mt-2.5 text-[14.5px] font-medium text-[#F4F6FA]">{r.name}</h3>
-              <p className="mt-1 text-[12px] text-[#98A0B2]">Scope: {r.scope}</p>
-            </div>
-            <div className="mt-4 flex items-center justify-between border-t border-white/[0.05] pt-3">
-              <span className="text-[11.5px] text-[#838C9E]">Format: {r.format}</span>
-              <button
-                type="button"
-                onClick={() => setDownloadedId(r.id)}
-                className="rounded-[4px] bg-[#364EE4] px-3 py-1 text-[12px] font-medium text-white hover:bg-[#465DF2]"
-              >
-                {downloadedId === r.id ? "Export Ready ✓" : `Download ${r.format}`}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-      </div>
-    </div>
-  )
-}
-
 /* 11. Engines */
+const ENGINE_ICON_MAP = {
+  eye: Eye,
+  search: Search,
+  "shield-check": ShieldCheck,
+  "refresh-cw": RefreshCw,
+  fingerprint: Fingerprint,
+  "key-round": KeyRound,
+} as const
+
+const CARD_THEME_TOKENS = {
+  s: {
+    card: "bg-[#212735] border-white/[0.06] hover:border-white/[0.14]",
+    chip: "bg-white/[0.03] border-white/[0.08]",
+    footer: "border-white/[0.06]",
+    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
+    modal: "bg-[#212735] border-white/[0.08]",
+  },
+  g: {
+    card: "bg-[#1C2230] border-white/[0.06] hover:border-white/[0.14]",
+    chip: "bg-white/[0.03] border-white/[0.08]",
+    footer: "border-white/[0.06]",
+    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
+    modal: "bg-[#1C2230] border-white/[0.08]",
+  },
+  m: {
+    card: "bg-[#161C2A] border-white/[0.06] hover:border-white/[0.14]",
+    chip: "bg-white/[0.03] border-white/[0.08]",
+    footer: "border-white/[0.06]",
+    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
+    modal: "bg-[#161C2A] border-white/[0.08]",
+  },
+} as const
+
 export function AsmEnginesView() {
-  const [engines, setEngines] = useState(ASM_ENGINES)
+  const [selectedEngineId, setSelectedEngineId] = useState<string | null>("ENG-STANDARD")
+  const [inspectedEngineId, setInspectedEngineId] = useState<string | null>(null)
+  const [queuedMessage, setQueuedMessage] = useState<string | null>(null)
+  const [themeMode, setThemeMode] = useState<"s" | "g" | "m">("s")
+  const isWorkerConnected = false
+  const inspectedEngine = ASM_ENGINES.find((e) => e.id === inspectedEngineId) ?? null
+  const theme = CARD_THEME_TOKENS[themeMode]
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return
+      const target = ev.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      const key = ev.key.toLowerCase()
+      if (key === "s" || key === "g" || key === "m") {
+        setThemeMode(key)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
+
+  const handleRunEngine = (engineName: string) => {
+    setQueuedMessage(`Queued run for ${engineName}`)
+    setTimeout(() => {
+      setQueuedMessage((prev) =>
+        prev === `Queued run for ${engineName}` ? null : prev
+      )
+    }, 3000)
+  }
+
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Discovery & Scanning Engines"
-        subtitle="Distributed agentless probes continuously fingerprinting DNS, ports, web stacks, cloud buckets, and secrets"
-        rightBadge={`${engines.filter((e) => e.enabled).length}/${engines.length} Operational`}
-      />
+    <div
+      data-card-theme={themeMode}
+      className="relative flex h-full min-h-0 flex-col gap-4"
+    >
+      {/* Header & Status Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold text-white">
+            Discovery & Scanning Engines
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            The kinds of scan. Run one over the whole scope or only the targets you pick.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2">
+          <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-amber-400">
+            ! No Worker connected
+          </span>
+          <div className="text-[11px] leading-tight text-amber-200/80">
+            <div className="flex items-center gap-1">
+              <span>No Gateway-capable Runner is connected for this project.</span>
+              <span
+                title="Connect a Runner running the current Worker"
+                className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-200/40 text-[9px]"
+              >
+                ?
+              </span>
+            </div>
+            <div>Connect a Runner running the current Worker.</div>
+          </div>
+          {isWorkerConnected && (
+            <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] whitespace-nowrap text-slate-300">
+              {ASM_ENGINES.length}/{ASM_ENGINES.length} Operational
+            </span>
+          )}
+        </div>
+      </div>
+
+      {queuedMessage && (
+        <div className="flex items-center justify-between rounded-[6px] border border-[#1C3554] bg-[#132238] px-3 py-2 text-[12px] text-[#60A5FA]">
+          <span>{queuedMessage}</span>
+          <button
+            type="button"
+            onClick={() => setQueuedMessage(null)}
+            className="text-[#838C9E] hover:text-[#EEF1F7]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {engines.map((e) => (
-          <div key={e.id} className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-[14.5px] font-medium text-[#F4F6FA]">{e.name}</h3>
-                <div className="text-[11px] text-[#85A5C8]">{e.version} · Uptime {e.uptime}</div>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setEngines((prev) =>
-                    prev.map((x) => (x.id === e.id ? { ...x, enabled: !x.enabled } : x))
-                  )
-                }
-                className={`rounded-[3px] border px-2.5 py-0.5 text-[11px] font-medium ${
-                  e.enabled
-                    ? "border-[#1C3554] bg-[#132238] text-[#4C92D4]"
-                    : "border-white/[0.08] bg-[#161C2A] text-[#838C9E]"
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {ASM_ENGINES.map((e) => {
+            const Icon = ENGINE_ICON_MAP[e.icon]
+            const isSelected = selectedEngineId === e.id
+            return (
+              <div
+                key={e.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedEngineId(e.id)}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault()
+                    setSelectedEngineId(e.id)
+                  }
+                }}
+                className={`flex h-full cursor-pointer flex-col rounded-xl border p-4 transition-colors outline-none focus-visible:border-[#3B82F6] ${
+                  isSelected
+                    ? `${theme.card.split(" ")[0]} border-[#3B82F6] ring-1 ring-[#3B82F6]/30`
+                    : theme.card
                 }`}
               >
-                {e.enabled ? "Enabled" : "Paused"}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#3B82F6]/20 bg-[#3B82F6]/10 text-[#3B82F6]">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-white">
+                        {e.name}
+                      </h3>
+                      <div className="text-[11px] text-slate-400">
+                        {e.stepsCount} steps · {e.toolsCount} tool(s)
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
+                      e.mode === "Passive"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        : "border-blue-500/30 bg-blue-500/10 text-blue-400"
+                    }`}
+                  >
+                    {e.mode}
+                  </span>
+                </div>
+
+                <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-slate-400">
+                  {e.description}
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {e.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className={`rounded-md border px-2 py-0.5 text-[11px] whitespace-nowrap text-slate-300 ${theme.chip}`}
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-auto pt-3">
+                  <div className="mb-3 flex items-center gap-3">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full w-full rounded-full bg-emerald-500" />
+                    </div>
+                    <span className="text-[11px] tabular-nums whitespace-nowrap text-slate-400">
+                      {e.readyCount}/{e.stepsCount} ready
+                    </span>
+                  </div>
+
+                  <div className={`flex items-center justify-between border-t pt-3 ${theme.footer}`}>
+                    <button
+                      type="button"
+                      onClick={(ev) => {
+                        ev.stopPropagation()
+                        setInspectedEngineId(e.id)
+                      }}
+                      className="text-xs font-medium text-[#3B82F6] hover:text-blue-400"
+                    >
+                      View steps and tools
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(ev) => {
+                        ev.stopPropagation()
+                        handleRunEngine(e.name)
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-medium whitespace-nowrap text-white ${theme.runBtn}`}
+                    >
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      Run
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {inspectedEngine && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setInspectedEngineId(null)}
+        >
+          <div
+            className={`w-full max-w-md rounded-[10px] border p-5 shadow-xl ${theme.modal}`}
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[15px] font-semibold text-[#F4F6FA]">
+                  {inspectedEngine.name}
+                </h3>
+                <p className="mt-0.5 text-[12px] text-[#838C9E]">
+                  {inspectedEngine.stepsCount} steps · {inspectedEngine.toolsCount} tool(s)
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close engine details"
+                onClick={() => setInspectedEngineId(null)}
+                className="rounded-[4px] p-1 text-[#838C9E] hover:bg-white/[0.06] hover:text-[#EEF1F7]"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-2 text-[12px] text-[#98A0B2]">{e.role}</p>
-            <div className="mt-3 flex justify-between text-[11.5px] text-[#838C9E]">
-              <span>Throughput: <span className="text-[#EEF1F7]">{e.throughput}</span></span>
-              <span>Queue Depth: <span className="text-[#EEF1F7]">{e.queueDepth} jobs</span></span>
+            <p className="mt-3 text-[13px] leading-relaxed text-[#98A0B2]">
+              {inspectedEngine.description}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {inspectedEngine.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-[5px] border border-white/[0.08] bg-[#161C2A] px-2.5 py-1 text-[11.5px] text-[#CBD2E0]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <div className="mt-4 space-y-2 border-t border-white/[0.06] pt-3 text-[12px]">
+              <div className="flex justify-between">
+                <span className="text-[#838C9E]">Mode:</span>
+                <span className="text-[#EEF1F7]">{inspectedEngine.mode}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#838C9E]">Readiness:</span>
+                <span className="text-[#EEF1F7]">
+                  {inspectedEngine.readyCount}/{inspectedEngine.stepsCount} ready
+                </span>
+              </div>
             </div>
           </div>
-        ))}
-      </div>
-      </div>
+        </div>
+      )}
     </div>
   )
 }
 
 /* 12. Scans */
+type ScanDisplayStatus = "Running" | "Succeeded" | "Failed" | "Cancelled" | "Partly succeeded"
+
+interface WhalviScanRecord {
+  id: string
+  runName: string
+  note?: string
+  target: string
+  scope: string
+  type: "Full" | "Passive recon"
+  mode: "Active" | "Passive"
+  status: ScanDisplayStatus
+  startedAt: string
+  initiatedBy: string
+  progressSteps: number
+  currentStep?: string
+  resultsSummary: string
+}
+
+const WHALVI_SCANS: WhalviScanRecord[] = [
+  {
+    id: "RUN-20261211-00",
+    runName: "Full scan: whalebium.com 2026-12-11",
+    target: "whalebium.com",
+    scope: "Domain Scope",
+    type: "Full",
+    mode: "Active",
+    status: "Running",
+    startedAt: "Dec 11, 2026 04:15 AM",
+    initiatedBy: "Admin User",
+    progressSteps: 3,
+    currentStep: "Subdomain Discovery",
+    resultsSummary: "In progress",
+  },
+  {
+    id: "RUN-20261211-01",
+    runName: "Full scan: whalebium.com 2026-12-10",
+    target: "whalebium.com",
+    scope: "Domain Scope",
+    type: "Full",
+    mode: "Active",
+    status: "Partly succeeded",
+    startedAt: "Dec 11, 2026 04:01 AM",
+    initiatedBy: "Admin User",
+    progressSteps: 4,
+    resultsSummary: "Partial results",
+  },
+  {
+    id: "RUN-20261211-02",
+    runName: "Full scan: whalvi.com 2026-12-10",
+    target: "whalvi.com",
+    scope: "Domain Scope",
+    type: "Full",
+    mode: "Active",
+    status: "Partly succeeded",
+    startedAt: "Dec 11, 2026 02:56 AM",
+    initiatedBy: "Admin User",
+    progressSteps: 4,
+    resultsSummary: "Partial results",
+  },
+  {
+    id: "RUN-20261211-03",
+    runName: "Full scan: whalvi.com 2026-12-10",
+    target: "whalvi.com",
+    scope: "Domain Scope",
+    type: "Full",
+    mode: "Active",
+    status: "Succeeded",
+    startedAt: "Dec 11, 2026 02:34 AM",
+    initiatedBy: "Admin User",
+    progressSteps: 6,
+    resultsSummary: "Completed",
+  },
+  {
+    id: "RUN-20261211-04",
+    runName: "Passive recon: whalvi.com 2026-12-10",
+    target: "whalvi.com",
+    scope: "Domain Scope",
+    type: "Passive recon",
+    mode: "Passive",
+    status: "Succeeded",
+    startedAt: "Dec 11, 2026 02:21 AM",
+    initiatedBy: "Admin User",
+    progressSteps: 6,
+    resultsSummary: "Completed",
+  },
+  {
+    id: "RUN-20261211-05",
+    runName: "Passive recon: whalvi.com 2026-12-10",
+    target: "whalvi.com",
+    scope: "Domain Scope",
+    type: "Passive recon",
+    mode: "Passive",
+    status: "Cancelled",
+    startedAt: "Dec 11, 2026 02:15 AM",
+    initiatedBy: "Admin User",
+    progressSteps: 0,
+    resultsSummary: "Cancelled",
+  },
+  {
+    id: "RUN-20261211-06",
+    runName: "Passive recon: whalvi.com 2026-12-10",
+    note: "No stage of this run produced a result",
+    target: "whalvi.com",
+    scope: "Domain Scope",
+    type: "Passive recon",
+    mode: "Passive",
+    status: "Failed",
+    startedAt: "Dec 11, 2026 02:00 AM",
+    initiatedBy: "Admin User",
+    progressSteps: 0,
+    resultsSummary: "No stage produced a result",
+  },
+]
+
+const SCAN_STATUS_BADGE_CLASSES: Record<ScanDisplayStatus, string> = {
+  Running: "border-[#1C3554] bg-[#132238] text-[#4C92D4]",
+  Succeeded: "border-[#1E4631] bg-[#132B20] text-[#3DD68C]",
+  "Partly succeeded": "border-[#5A3E1B] bg-[#2D2011] text-[#E5A93C]",
+  Cancelled: "border-white/[0.1] bg-[#1E2534] text-[#98A0B2]",
+  Failed: "border-[#5C2328] bg-[#2E1418] text-[#E06C75]",
+}
+
 export function AsmScansView() {
+  const [searchQuery, setSearchQuery] = useState("")
+  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [typeFilter, setTypeFilter] = useState<string>("all")
+  const [modeFilter, setModeFilter] = useState<string>("all")
+
+  const runTypes = Array.from(new Set(WHALVI_SCANS.map((s) => s.type)))
+
+  const filteredScans = WHALVI_SCANS.filter((s) => {
+    const q = searchQuery.trim().toLowerCase()
+    const matchesSearch =
+      !q ||
+      s.id.toLowerCase().includes(q) ||
+      s.runName.toLowerCase().includes(q) ||
+      s.target.toLowerCase().includes(q) ||
+      s.type.toLowerCase().includes(q)
+    const matchesStatus = statusFilter === "all" || s.status === statusFilter
+    const matchesType = typeFilter === "all" || s.type === typeFilter
+    const matchesMode = modeFilter === "all" || s.mode === modeFilter
+    return matchesSearch && matchesStatus && matchesType && matchesMode
+  })
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Scans"
-        subtitle="Live, completed, and scheduled external attack surface discovery and CVE sweep runs"
-        rightBadge="2 Active Scans"
-      />
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-        {ASM_SCANS.map((s) => (
-          <div key={s.id} className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="text-[11.5px] text-[#838C9E]">{s.id} · {s.profile}</span>
-                <h3 className="text-[15px] font-medium text-[#F4F6FA]">{s.target}</h3>
-              </div>
-              <div className="flex items-center gap-4 text-[12px]">
-                <span className="text-[#98A0B2]">Assets: <strong className="text-[#EEF1F7]">{s.assetsFound}</strong></span>
-                <span className="text-[#98A0B2]">New Findings: <strong className="text-[#D16B74]">{s.newFindings}</strong></span>
-                <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11px] font-medium text-[#4C92D4]">
-                  {s.status} ({s.progress}%)
-                </span>
-              </div>
-            </div>
-            <div className="mt-3 h-[3px] w-full rounded-full bg-[#161C2A]">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#1E2D4C] via-[#4458B8] to-[#B56183]"
-                style={{ width: `${s.progress}%` }}
-              />
-            </div>
-            <div className="mt-2 flex justify-between text-[11px] text-[#838C9E]">
-              <span>Started: {s.startedAt}</span>
-              <span>Duration: {s.duration}</span>
-            </div>
-          </div>
-        ))}
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[16px] font-semibold text-[#F4F6FA]">Scans</h2>
+          <p className="mt-0.5 text-[12.5px] text-[#838C9E]">
+            Runs that map the attack surface from the scope. Open a run to see its steps, findings, and logs.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            className="inline-flex h-9 items-center gap-2 rounded-[6px] border border-white/[0.1] bg-[#161C2A] px-3.5 text-[12.5px] font-medium text-[#EEF1F7] transition-colors hover:bg-[#1E2536]"
+          >
+            <Calendar className="h-3.5 w-3.5 text-[#98A0B2]" />
+            Schedule
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-9 items-center gap-2 rounded-[6px] bg-[#3B82F6] px-4 text-[12.5px] font-medium text-white transition-colors hover:bg-[#2563EB]"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            Start run
+          </button>
+        </div>
+      </div>
+
+      {/* Search and Filters */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#838C9E]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by ID, target, or profile..."
+            className="h-9 w-full rounded-[6px] border border-white/[0.08] bg-[#161C2A] pr-3 pl-9 text-[12.5px] text-[#EEF1F7] placeholder-[#838C9E] outline-none focus:border-[#4C92D4]"
+          />
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          aria-label="Filter by status"
+          className="h-9 rounded-[6px] border border-white/[0.08] bg-[#161C2A] px-3 text-[12.5px] text-[#EEF1F7] outline-none focus:border-[#4C92D4]"
+        >
+          <option value="all">All statuses</option>
+          <option value="Succeeded">Succeeded</option>
+          <option value="Partly succeeded">Partly succeeded</option>
+          <option value="Cancelled">Cancelled</option>
+          <option value="Failed">Failed</option>
+        </select>
+
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          aria-label="Filter by run type"
+          className="h-9 rounded-[6px] border border-white/[0.08] bg-[#161C2A] px-3 text-[12.5px] text-[#EEF1F7] outline-none focus:border-[#4C92D4]"
+        >
+          <option value="all">All run types</option>
+          {runTypes.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={modeFilter}
+          onChange={(e) => setModeFilter(e.target.value)}
+          aria-label="Filter by mode"
+          className="h-9 rounded-[6px] border border-white/[0.08] bg-[#161C2A] px-3 text-[12.5px] text-[#EEF1F7] outline-none focus:border-[#4C92D4]"
+        >
+          <option value="all">All modes</option>
+          <option value="Active">Active</option>
+          <option value="Passive">Passive</option>
+        </select>
+      </div>
+
+      {/* Main Content Area: Table + Optional Right-Side Details Popup */}
+      <div className="flex min-h-0 flex-1 gap-4">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <DataTable
+            data={filteredScans}
+            getRowKey={(s) => s.id}
+            defaultPerPage={25}
+            perPageOptions={[10, 25, 50]}
+            emptyMessage="No scan runs match the current filters."
+            columns={[
+              {
+                key: "run",
+                header: "Run & ID",
+                render: (s) => (
+                  <div className="flex flex-col">
+                    <span className="text-[13px] font-medium text-[#F4F6FA]">
+                      {s.runName}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#838C9E]">
+                      {s.id}
+                    </span>
+                    {s.note && (
+                      <span className="text-[11px] text-[#838C9E]">{s.note}</span>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: "targets",
+                header: "Targets",
+                cellClassName: "text-[12.5px] text-[#EEF1F7]",
+                render: (s) => s.target,
+              },
+              {
+                key: "type",
+                header: "Type",
+                cellClassName: "text-[12.5px] text-[#EEF1F7]",
+                render: (s) => s.type,
+              },
+              {
+                key: "mode",
+                header: "Mode",
+                render: (s) => (
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-[#EEF1F7]">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        s.mode === "Active" ? "bg-[#3DD68C]" : "bg-[#60A5FA]"
+                      }`}
+                    />
+                    {s.mode}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                render: (s) => (
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${SCAN_STATUS_BADGE_CLASSES[s.status]}`}
+                  >
+                    {s.status}
+                  </span>
+                ),
+              },
+              {
+                key: "currentStep",
+                header: "Current Step",
+                cellClassName: "text-[12.5px] text-[#98A0B2]",
+                render: (s) =>
+                  s.status === "Running" ? (
+                    <div className="flex flex-col">
+                      <span className="text-[12.5px] font-medium text-[#EEF1F7]">
+                        {s.currentStep}
+                      </span>
+                      <span className="text-[11px] text-[#838C9E]">
+                        Step 3 · In Progress
+                      </span>
+                    </div>
+                  ) : (
+                    "—"
+                  ),
+              },
+              {
+                key: "started",
+                header: "Started",
+                render: (s) => (
+                  <div className="flex flex-col">
+                    <span className="text-[12.5px] text-[#EEF1F7]">
+                      {s.startedAt}
+                    </span>
+                    <span className="text-[11px] text-[#838C9E]">
+                      {s.initiatedBy}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                render: () => (
+                  <div
+                    className="flex items-center gap-1.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      title="Download logs"
+                      className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] p-1.5 text-[#98A0B2] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
+                    >
+                      <Download className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      title="View scan details"
+                      className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] p-1.5 text-[#98A0B2] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
+                    >
+                      <Eye className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Rerun scan"
+                      className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] p-1.5 text-[#98A0B2] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
+                    >
+                      <RotateCw className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      title="More actions"
+                      className="rounded-[4px] p-1.5 text-[#838C9E] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
+                    >
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
       </div>
     </div>
   )
@@ -720,66 +1285,7 @@ export function AsmScansView() {
 
 /* 13. Job Registry */
 export function AsmJobRegistryView() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Job Registry"
-        subtitle="Distributed worker task execution logs, shard distribution, and retry telemetry"
-        rightBadge="Worker Pool: EU-West & US-East"
-      />
-      <DataTable
-        data={ASM_JOBS}
-        getRowKey={(j) => j.jobId}
-        columns={[
-          {
-            key: "id",
-            header: "Job ID",
-            cellClassName: "font-mono text-[12px] text-[#85A5C8]",
-            render: (j) => j.jobId,
-          },
-          {
-            key: "engine",
-            header: "Engine",
-            cellClassName: "text-[12.5px] text-[#F4F6FA]",
-            render: (j) => j.engine,
-          },
-          {
-            key: "shard",
-            header: "Target Shard",
-            cellClassName: "text-[12.5px] text-[#BCC3D1]",
-            render: (j) => j.targetShard,
-          },
-          {
-            key: "worker",
-            header: "Worker Node",
-            cellClassName: "text-[12.5px] text-[#98A0B2]",
-            render: (j) => j.worker,
-          },
-          {
-            key: "latency",
-            header: "Latency",
-            cellClassName: "text-[12.5px] tabular-nums text-[#EEF1F7]",
-            render: (j) => j.latency,
-          },
-          {
-            key: "state",
-            header: "State",
-            render: (j) => (
-              <span
-                className={`rounded-[3px] px-2 py-0.5 text-[11px] font-medium ${
-                  j.state === "Retrying"
-                    ? "bg-[#2D1D26] text-[#D16B74]"
-                    : "bg-[#132238] text-[#4C92D4]"
-                }`}
-              >
-                {j.state}
-              </span>
-            ),
-          },
-        ]}
-      />
-    </div>
-  )
+  return <JobRegistryView />
 }
 
 /* 14. Integrations */
@@ -832,64 +1338,5 @@ export function AsmIntegrationsView() {
 
 /* 15. Plan */
 export function AsmPlanView() {
-  const assetPct = Math.round((ASM_PLAN.assetsUsed / ASM_PLAN.assetsLimit) * 100)
-  const targetPct = Math.round((ASM_PLAN.targetsUsed / ASM_PLAN.targetsLimit) * 100)
-  const apiPct = Math.round((ASM_PLAN.apiCallsUsed / ASM_PLAN.apiCallsLimit) * 100)
-
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Subscription & Plan"
-        subtitle="Organization licensing, asset discovery quotas, API rate limits, and active intelligence entitlements"
-        rightBadge={ASM_PLAN.contractId}
-      />
-
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-      <div className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] text-[#85A5C8]">Active License Tier</div>
-            <h2 className="text-[19px] font-medium text-[#F4F6FA]">{ASM_PLAN.tier}</h2>
-          </div>
-          <div className="text-right text-[12px] text-[#98A0B2]">
-            <div>Renewal: <span className="text-[#EEF1F7]">{ASM_PLAN.renewalDate}</span></div>
-            <div>Telemetry Retention: <span className="text-[#EEF1F7]">{ASM_PLAN.retentionDays} days</span></div>
-          </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {[
-            { label: "Monitored External Assets", used: ASM_PLAN.assetsUsed.toLocaleString(), max: ASM_PLAN.assetsLimit.toLocaleString(), pct: assetPct },
-            { label: "Seed Targets", used: ASM_PLAN.targetsUsed, max: ASM_PLAN.targetsLimit, pct: targetPct },
-            { label: "Monthly API Requests", used: ASM_PLAN.apiCallsUsed.toLocaleString(), max: ASM_PLAN.apiCallsLimit.toLocaleString(), pct: apiPct },
-          ].map((q) => (
-            <div key={q.label} className="rounded-[4px] bg-[#161C2A] p-3.5">
-              <div className="text-[11.5px] text-[#838C9E]">{q.label}</div>
-              <div className="mt-1 text-[16px] font-semibold tabular-nums text-[#F4F6FA]">
-                {q.used} <span className="text-[12px] font-normal text-[#838C9E]">/ {q.max}</span>
-              </div>
-              <div className="mt-2.5 h-[3px] w-full rounded-full bg-[#212735]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#364EE4] to-[#B56183]"
-                  style={{ width: `${q.pct}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {ASM_PLAN.modules.map((m) => (
-            <div key={m.name} className="flex items-center justify-between rounded-[4px] border border-white/[0.04] bg-[#161C2A] px-3.5 py-2.5 text-[12.5px]">
-              <span className="text-[#BCC3D1]">{m.name}</span>
-              <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11px] font-medium text-[#4C92D4]">
-                Active
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-      </div>
-    </div>
-  )
+  return <PlanPanel />
 }
