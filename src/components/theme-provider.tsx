@@ -23,7 +23,6 @@ type ThemeProviderState = {
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 const THEME_VALUES: Theme[] = ["dark", "light", "system"]
-const COLOR_THEME_VALUES: ColorTheme[] = ["gradient", "mono", "marine"]
 
 const ThemeProviderContext = React.createContext<
   ThemeProviderState | undefined
@@ -35,14 +34,6 @@ function isTheme(value: string | null): value is Theme {
   }
 
   return THEME_VALUES.includes(value as Theme)
-}
-
-function isColorTheme(value: string | null): value is ColorTheme {
-  if (value === null) {
-    return false
-  }
-
-  return COLOR_THEME_VALUES.includes(value as ColorTheme)
 }
 
 function getSystemTheme(): ResolvedTheme {
@@ -93,30 +84,16 @@ function isEditableTarget(target: EventTarget | null) {
 
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
-  defaultColorTheme = "gradient",
+  defaultTheme = "dark",
+  defaultColorTheme = "mono",
   storageKey = "theme",
   colorStorageKey = "color-theme",
   disableTransitionOnChange = true,
   ...props
 }: ThemeProviderProps) {
-  const [theme, setThemeState] = React.useState<Theme>(() => {
-    const storedTheme = localStorage.getItem(storageKey)
-    if (isTheme(storedTheme)) {
-      return storedTheme
-    }
-
-    return defaultTheme
-  })
-
-  const [colorTheme, setColorThemeState] = React.useState<ColorTheme>(() => {
-    const storedColorTheme = localStorage.getItem(colorStorageKey)
-    if (isColorTheme(storedColorTheme)) {
-      return storedColorTheme
-    }
-
-    return defaultColorTheme
-  })
+  // Always start strictly on the configured default theme (shadcn + dark mode).
+  const [theme, setThemeState] = React.useState<Theme>(defaultTheme)
+  const [colorTheme, setColorThemeState] = React.useState<ColorTheme>(defaultColorTheme)
 
   const setTheme = React.useCallback(
     (nextTheme: Theme) => {
