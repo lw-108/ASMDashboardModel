@@ -1814,74 +1814,87 @@ export const ASM_REPORTS: AsmReportItem[] = [
 export interface AsmEngine {
   id: string
   name: string
-  version: string
-  role: string
-  throughput: string
-  queueDepth: number
-  uptime: string
-  enabled: boolean
+  icon: "eye" | "search" | "shield-check" | "refresh-cw" | "fingerprint" | "key-round"
+  mode: "Passive" | "Active"
+  stepsCount: number
+  toolsCount: number
+  readyCount: number
+  description: string
+  tags: string[]
 }
 
 export const ASM_ENGINES: AsmEngine[] = [
   {
-    id: "ENG-DNS",
-    name: "DNS & Certificate Transparency Enumerator",
-    version: "v4.12.2",
-    role: "Subdomain brute-force, CT logs, passive DNS & CNAME takeover checks",
-    throughput: "14,200 qps",
-    queueDepth: 12,
-    uptime: "99.98%",
-    enabled: true,
+    id: "ENG-PASSIVE",
+    name: "Passive recon",
+    icon: "eye",
+    mode: "Passive",
+    stepsCount: 12,
+    toolsCount: 14,
+    readyCount: 12,
+    description:
+      "Learns what can be found without sending anything to your hosts: organization networks, subdomains, archived addresses, DNS and mail records and indexed ports.",
+    tags: ["Discovery 7", "DNS 4", "Network 1"],
   },
   {
-    id: "ENG-PORT",
-    name: "Async IPv4/IPv6 Port & Banner Fingerprinter",
-    version: "v3.9.0",
-    role: "SYN/banner probes across top 10,000 TCP/UDP ports & service identification",
-    throughput: "8,450 hosts/m",
-    queueDepth: 34,
-    uptime: "99.95%",
-    enabled: true,
+    id: "ENG-STANDARD",
+    name: "Standard scan",
+    icon: "search",
+    mode: "Active",
+    stepsCount: 18,
+    toolsCount: 21,
+    readyCount: 18,
+    description:
+      "Finds names and hosts, probes ports, services and web applications of authorized targets, and checks them for known problems.",
+    tags: ["Discovery 1", "DNS 6", "Network 4", "Web 5", "Checks 2"],
   },
   {
-    id: "ENG-WEB",
-    name: "Headless Web Crawler & Tech Profiler",
-    version: "v5.4.1",
-    role: "Wappalyzer stack fingerprinting, OpenAPI discovery, header auditing",
-    throughput: "1,920 urls/m",
-    queueDepth: 19,
-    uptime: "99.91%",
-    enabled: true,
+    id: "ENG-FULL",
+    name: "Full scan",
+    icon: "shield-check",
+    mode: "Active",
+    stepsCount: 28,
+    toolsCount: 31,
+    readyCount: 28,
+    description:
+      "Everything in the passive and standard engines, plus a subdomain dictionary, name variations, certificate sweeps of your ranges and IIS checks.",
+    tags: ["Discovery 9", "DNS 6", "Network 5", "Web 6", "Checks 2"],
   },
   {
-    id: "ENG-CLOUD",
-    name: "Multi-Cloud Storage & IAM Hunter",
-    version: "v2.8.4",
-    role: "AWS S3, Azure Blob, GCP Bucket permutation & ACL exposure verification",
-    throughput: "3,100 checks/m",
-    queueDepth: 4,
-    uptime: "99.99%",
-    enabled: true,
+    id: "ENG-CONTINUOUS",
+    name: "Continuous monitoring",
+    icon: "refresh-cw",
+    mode: "Active",
+    stepsCount: 12,
+    toolsCount: 14,
+    readyCount: 12,
+    description:
+      "For repeating often: looks for new names and resolves them all, then probes and checks only what is new or changed since the last monitoring run. The first run looks at everything.",
+    tags: ["Discovery 2", "DNS 3", "Network 3", "Web 2", "Checks 2"],
   },
   {
-    id: "ENG-TI",
-    name: "Group-IB Threat Intel Correlator",
-    version: "v6.1.0",
-    role: "Links live perimeter CVEs to active APT/RaaS campaigns & botnet logs",
-    throughput: "Real-time stream",
-    queueDepth: 0,
-    uptime: "100.0%",
-    enabled: true,
+    id: "ENG-BRAND",
+    name: "Brand exposure",
+    icon: "fingerprint",
+    mode: "Passive",
+    stepsCount: 1,
+    toolsCount: 1,
+    readyCount: 1,
+    description:
+      "Finds registered names that resemble your domains, by asking public DNS. Nothing is sent to your hosts or to the names found.",
+    tags: ["Exposure 1"],
   },
   {
-    id: "ENG-SECRET",
-    name: "Public Repo & Endpoint Secret Scanner",
-    version: "v2.3.7",
-    role: "Detects .env, .git, exposed API keys & leaked bearer tokens",
-    throughput: "980 scans/m",
-    queueDepth: 7,
-    uptime: "99.89%",
-    enabled: true,
+    id: "ENG-LEAK",
+    name: "Leak exposure",
+    icon: "key-round",
+    mode: "Passive",
+    stepsCount: 4,
+    toolsCount: 5,
+    readyCount: 4,
+    description:
+      "What others can read about you: secrets in your public code, mentions of your domains in the code of others, public API collections and breach lists. No secret is tried.",
+    tags: ["Exposure 4"],
   },
 ]
 
