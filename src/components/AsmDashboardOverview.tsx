@@ -6,6 +6,7 @@ import worldAtlas from "world-atlas/countries-110m.json"
 import { ChevronLeft, TrendingUp } from "lucide-react"
 import { useTheme } from "@/components/theme-provider"
 import { TechIcon } from "@/components/TechIcon"
+import { ASM_FINDINGS } from "@/data/asmData"
 import { Bar } from "@/components/charts/bar"
 import { BarChart } from "@/components/charts/bar-chart"
 import {
@@ -90,11 +91,18 @@ const TLS_SEGMENTS = [
   { label: "Not expiring soon", value: 2, color: "#22C55E" },
 ]
 
+const CONFIRMED_OPEN_FINDINGS = ASM_FINDINGS.filter(
+  (f) => f.verification === "Confirmed" && f.status !== "Solved"
+)
+const UNCONFIRMED_FINDINGS_COUNT = ASM_FINDINGS.filter(
+  (f) => f.verification !== "Confirmed" && f.status !== "Solved"
+).length
+
 const RISK_SEGMENTS = [
-  { label: "Critical", value: 14, color: "#D96C75" },
-  { label: "High", value: 38, color: "#608BE6" },
-  { label: "Medium", value: 61, color: "#DFA958" },
-  { label: "Low", value: 34, color: "#58B982" },
+  { label: "Critical", value: ASM_FINDINGS.filter((f) => f.severity === "Critical").length, color: "#D96C75" },
+  { label: "High", value: ASM_FINDINGS.filter((f) => f.severity === "High").length, color: "#608BE6" },
+  { label: "Medium", value: ASM_FINDINGS.filter((f) => f.severity === "Medium").length, color: "#DFA958" },
+  { label: "Low", value: ASM_FINDINGS.filter((f) => f.severity === "Low").length, color: "#58B982" },
 ]
 
 const LOCATION_DETAILS = [
@@ -370,11 +378,11 @@ function RiskScoreCard() {
         <div>
           <h2 className="text-[14.5px] font-semibold text-foreground">Risk score</h2>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Confirmed open findings (147 total)
+            Confirmed open findings ({CONFIRMED_OPEN_FINDINGS.length} of {ASM_FINDINGS.length} total)
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-border bg-muted/70 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-          226 unconfirmed
+          {UNCONFIRMED_FINDINGS_COUNT} unconfirmed
         </span>
       </div>
 
@@ -420,7 +428,7 @@ function RiskScoreCard() {
             >
               <div className="flex items-center gap-2">
                 <span
-                  className="h-2 w-2 shrink-0 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-[2px]"
                   style={{ backgroundColor: seg.color }}
                 />
                 <span className="text-muted-foreground">{seg.label}</span>
@@ -499,7 +507,7 @@ function TlsCertificatesCard({ onNavigate }: { onNavigate: (id: string) => void 
             >
               <div className="flex min-w-0 items-center gap-1.5">
                 <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-[2px]"
                   style={{ backgroundColor: seg.color }}
                 />
                 <span className="truncate text-muted-foreground">{seg.label}</span>
@@ -512,7 +520,7 @@ function TlsCertificatesCard({ onNavigate }: { onNavigate: (id: string) => void 
 
       <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-[10.5px]">
         <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+          <span className="h-2 w-2 shrink-0 rounded-[2px] bg-primary" />
           <span className="truncate">First seen in the last 30 days</span>
         </div>
         <span className="shrink-0 font-semibold tabular-nums text-foreground">27</span>
@@ -521,14 +529,25 @@ function TlsCertificatesCard({ onNavigate }: { onNavigate: (id: string) => void 
   )
 }
 
-/* Bklit Stacked Bar Chart — Attack Surface Timeline */
+/* Bklit Stacked Bar Chart — Attack Surface Timeline with Custom Date Range Selection */
 function AttackSurfaceTimelineCard({ onNavigate }: { onNavigate: (id: string) => void }) {
   const [range, setRange] = useState<"30d" | "90d">("30d")
+  const [dragAnchor, setDragAnchor] = useState<number | null>(null)
+  const [selectedSpan, setSelectedSpan] = useState<[number, number] | null>(null)
+  const [cursorPct, setCursorPct] = useState<number | null>(null)
   const data = range === "30d" ? TIMELINE_30_DAYS : TIMELINE_90_DAYS
+
+  const activeSlice = useMemo(() => {
+    if (!selectedSpan) return data
+    const [a, b] = selectedSpan
+    const lo = Math.max(0, Math.min(a, b))
+    const hi = Math.min(data.length - 1, Math.max(a, b))
+    return data.slice(lo, hi + 1)
+  }, [data, selectedSpan])
 
   const totals = useMemo(
     () =>
-      data.reduce(
+      activeSlice.reduce(
         (acc, d) => ({
           newCount: acc.newCount + d.newCount,
           changedCount: acc.changedCount + d.changedCount,
@@ -537,12 +556,55 @@ function AttackSurfaceTimelineCard({ onNavigate }: { onNavigate: (id: string) =>
         }),
         { newCount: 0, changedCount: 0, goneCount: 0, backAgainCount: 0 }
       ),
-    [data]
+    [activeSlice]
   )
+
+  const rangeTotalSum =
+    totals.newCount + totals.changedCount + totals.goneCount + totals.backAgainCount
+
+  const maxY = useMemo(
+    () =>
+      range === "90d"
+        ? Math.max(100, ...data.map((d) => d.newCount + d.changedCount + d.goneCount + d.backAgainCount))
+        : 100,
+    [data, range]
+  )
+
+  const CHART_MARGIN = { top: 6, right: 4, bottom: 2, left: 2 }
+
+  const getIndexFromPointer = (clientX: number, rect: DOMRect) => {
+    const plotLeft = rect.left + CHART_MARGIN.left
+    const plotWidth = Math.max(1, rect.width - CHART_MARGIN.left - CHART_MARGIN.right)
+    const clampedX = Math.max(0, Math.min(plotWidth, clientX - plotLeft))
+    const rawRatio = clampedX / plotWidth
+    const idx = Math.max(0, Math.min(data.length - 1, Math.floor(rawRatio * data.length)))
+    return {
+      idx,
+      pct: rawRatio * 100,
+    }
+  }
+
+  const normalizedSpan = selectedSpan
+    ? ([Math.min(selectedSpan[0], selectedSpan[1]), Math.max(selectedSpan[0], selectedSpan[1])] as [number, number])
+    : null
+
+  // Exact band-slot geometry matching Bklit scaleBand padding inside the plot area
+  const barGap = range === "90d" ? 0.42 : 0.28
+  const n = data.length
+  // visx scaleBand padding(barGap): step = width / (n + barGap), bandwidth = step * (1 - barGap), outerPad = step * barGap / 2
+  const totalSteps = n + barGap
+  const getBandLeftPct = (i: number) => ((i + barGap / 2) / totalSteps) * 100
+  const getBandRightPct = (i: number) => ((i + 1 - barGap / 2) / totalSteps) * 100
+
+  const overlayLeftPct = normalizedSpan ? Math.max(0, getBandLeftPct(normalizedSpan[0]) - (0.35 / n) * 100) : 0
+  const overlayRightPct = normalizedSpan ? Math.min(100, getBandRightPct(normalizedSpan[1]) + (0.35 / n) * 100) : 0
+  const overlayWidthPct = Math.max(0, overlayRightPct - overlayLeftPct)
+  const rawTooltipPct = cursorPct ?? overlayLeftPct + overlayWidthPct / 2
+  const clampedTooltipPct = Math.max(22, Math.min(78, rawTooltipPct))
 
   return (
     <div className="relative z-10 flex min-h-[268px] flex-1 flex-col rounded-[8px] border border-border bg-card p-3.5">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+      <div className="flex h-[24px] shrink-0 items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <h2 className="text-[13.5px] font-semibold text-foreground">Attack surface timeline</h2>
           <button
@@ -553,10 +615,15 @@ function AttackSurfaceTimelineCard({ onNavigate }: { onNavigate: (id: string) =>
             All changes
           </button>
         </div>
-        <div className="inline-flex overflow-hidden rounded-[5px] border border-border bg-muted/60">
+        <div className="inline-flex shrink-0 overflow-hidden rounded-[5px] border border-border bg-muted/60">
           <button
             type="button"
-            onClick={() => setRange("30d")}
+            onClick={() => {
+              setRange("30d")
+              setSelectedSpan(null)
+              setDragAnchor(null)
+              setCursorPct(null)
+            }}
             className={`px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
               range === "30d"
                 ? "bg-primary text-primary-foreground"
@@ -567,7 +634,12 @@ function AttackSurfaceTimelineCard({ onNavigate }: { onNavigate: (id: string) =>
           </button>
           <button
             type="button"
-            onClick={() => setRange("90d")}
+            onClick={() => {
+              setRange("90d")
+              setSelectedSpan(null)
+              setDragAnchor(null)
+              setCursorPct(null)
+            }}
             className={`px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
               range === "90d"
                 ? "bg-primary text-primary-foreground"
@@ -579,65 +651,194 @@ function AttackSurfaceTimelineCard({ onNavigate }: { onNavigate: (id: string) =>
         </div>
       </div>
 
-      {/* Inline Metric Summary Legend (computed live from active dataset) */}
-      <div className="mt-2 flex shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px]">
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
-          New <strong className="tabular-nums text-foreground">{totals.newCount}</strong>
-        </span>
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
-          Changed <strong className="tabular-nums text-foreground">{totals.changedCount}</strong>
-        </span>
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-          Gone <strong className="tabular-nums text-foreground">{totals.goneCount}</strong>
-        </span>
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" />
-          Back again <strong className="tabular-nums text-foreground">{totals.backAgainCount}</strong>
-        </span>
+      {/* Inline Metric Summary Legend (fixed min-height so bars NEVER jump/levitate) */}
+      <div className="mt-2 flex min-h-[18px] shrink-0 items-center justify-between gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <span className="h-2 w-2 rounded-[2px] bg-[#3B82F6]" />
+            New <strong className="tabular-nums text-foreground">{totals.newCount}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <span className="h-2 w-2 rounded-[2px] bg-[#F97316]" />
+            Changed <strong className="tabular-nums text-foreground">{totals.changedCount}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <span className="h-2 w-2 rounded-[2px] bg-[#22C55E]" />
+            Gone <strong className="tabular-nums text-foreground">{totals.goneCount}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <span className="h-2 w-2 rounded-[2px] bg-[#EAB308]" />
+            Back again <strong className="tabular-nums text-foreground">{totals.backAgainCount}</strong>
+          </span>
+        </div>
       </div>
 
-      {/* Stacked Bklit BarChart: 30 bars (30d) or 90 slim stick bars (90d) */}
+      {/* Stacked Bklit BarChart with non-shifting drag-to-select date range */}
       <div className="relative z-20 mt-2.5 flex min-h-0 flex-1 gap-2">
         {/* Left Y-axis numeric meter */}
         <div className="flex shrink-0 flex-col justify-between pt-1 pb-0.5 text-right text-[10.5px] tabular-nums text-muted-foreground">
-          <span>{range === "90d" ? Math.max(100, ...data.map((d) => d.newCount + d.changedCount + d.goneCount + d.backAgainCount)) : 100}</span>
-          <span>{range === "90d" ? Math.round(Math.max(100, ...data.map((d) => d.newCount + d.changedCount + d.goneCount + d.backAgainCount)) / 2) : 50}</span>
+          <span>{maxY}</span>
+          <span>{Math.round(maxY / 2)}</span>
           <span>0</span>
         </div>
 
-        <div className="relative z-20 min-w-0 flex-1">
-          <BarChart
-            key={range}
-            data={data}
-            xDataKey="dateLabel"
-            aspectRatio="auto"
-            className="h-full w-full"
-            stacked
-            stackGap={1}
-            barGap={range === "90d" ? 0.42 : 0.28}
-            margin={{ top: 6, right: 4, bottom: 2, left: 2 }}
+        <div
+          className="relative z-20 min-w-0 flex-1 cursor-crosshair select-none"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return
+            const rect = e.currentTarget.getBoundingClientRect()
+            const { idx, pct } = getIndexFromPointer(e.clientX, rect)
+            setDragAnchor(idx)
+            setSelectedSpan([idx, idx])
+            setCursorPct(pct)
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (dragAnchor === null) return
+            const rect = e.currentTarget.getBoundingClientRect()
+            const { idx, pct } = getIndexFromPointer(e.clientX, rect)
+            setSelectedSpan([dragAnchor, idx])
+            setCursorPct(pct)
+          }}
+          onPointerUp={() => {
+            setDragAnchor(null)
+          }}
+          onPointerCancel={() => {
+            setDragAnchor(null)
+          }}
+        >
+          {/* Keep BarChart children stable so bars never re-animate/levitate on select */}
+          <div
+            className={normalizedSpan ? "pointer-events-none h-full w-full" : "h-full w-full"}
           >
-            <Grid horizontal />
-            <Bar dataKey="newCount" fill="#3B82F6" lineCap={1} />
-            <Bar dataKey="changedCount" fill="#F97316" lineCap={1} />
-            <Bar dataKey="goneCount" fill="#22C55E" lineCap={1} />
-            <Bar dataKey="backAgainCount" fill="#EAB308" lineCap={1} />
-            <ChartTooltip
-              rows={(point) => [
-                { color: "#3B82F6", label: "New", value: String(point.newCount ?? 0) },
-                { color: "#F97316", label: "Changed", value: String(point.changedCount ?? 0) },
-                { color: "#22C55E", label: "Gone", value: String(point.goneCount ?? 0) },
-                { color: "#EAB308", label: "Back again", value: String(point.backAgainCount ?? 0) },
-              ]}
-            />
-          </BarChart>
+            <BarChart
+              key={range}
+              data={data}
+              xDataKey="dateLabel"
+              aspectRatio="auto"
+              className="h-full w-full"
+              stacked
+              stackGap={1}
+              barGap={barGap}
+              margin={CHART_MARGIN}
+            >
+              <Grid horizontal />
+              <Bar dataKey="newCount" fill="#3B82F6" lineCap={1} />
+              <Bar dataKey="changedCount" fill="#F97316" lineCap={1} />
+              <Bar dataKey="goneCount" fill="#22C55E" lineCap={1} />
+              <Bar dataKey="backAgainCount" fill="#EAB308" lineCap={1} />
+              <ChartTooltip
+                rows={(point) => [
+                  { color: "#3B82F6", label: "New", value: String(point.newCount ?? 0) },
+                  { color: "#F97316", label: "Changed", value: String(point.changedCount ?? 0) },
+                  { color: "#22C55E", label: "Gone", value: String(point.goneCount ?? 0) },
+                  { color: "#EAB308", label: "Back again", value: String(point.backAgainCount ?? 0) },
+                ]}
+              />
+            </BarChart>
+          </div>
+
+          {/* Exact Plot-Area Selection Band aligned edge-to-edge with full bars */}
+          {normalizedSpan && (
+            <div
+              className="pointer-events-none absolute"
+              style={{
+                top: `${CHART_MARGIN.top}px`,
+                right: `${CHART_MARGIN.right}px`,
+                bottom: `${CHART_MARGIN.bottom}px`,
+                left: `${CHART_MARGIN.left}px`,
+              }}
+            >
+              <div
+                className="h-full rounded-[3px] border-x-[1.5px] border-primary bg-primary/14 transition-[left,width] duration-75 ease-out"
+                style={{
+                  position: "absolute",
+                  left: `${overlayLeftPct}%`,
+                  width: `${overlayWidthPct}%`,
+                }}
+              />
+            </div>
+          )}
+
+          {/* Floating Summary Tooltip Positioned ABOVE the chart so selected bars stay 100% visible */}
+          {normalizedSpan && (
+            <div
+              className="pointer-events-auto absolute bottom-[calc(100%+10px)] z-40 w-[216px] -translate-x-1/2 rounded-lg border border-border bg-popover p-2.5 text-[11px] text-popover-foreground shadow-2xl transition-[left] duration-75"
+              style={{ left: `${clampedTooltipPct}%` }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                <div className="min-w-0">
+                  <div className="truncate font-semibold text-foreground">
+                    {data[normalizedSpan[0]]?.dateLabel} → {data[normalizedSpan[1]]?.dateLabel}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {activeSlice.length} {activeSlice.length === 1 ? "day" : "days"} selected
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Clear selected range"
+                  onClick={() => {
+                    setSelectedSpan(null)
+                    setDragAnchor(null)
+                    setCursorPct(null)
+                  }}
+                  className="shrink-0 rounded px-1 text-[13px] leading-none text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="mt-1.5 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="h-2 w-2 rounded-[2px] bg-[#3B82F6]" />
+                    New
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {totals.newCount}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="h-2 w-2 rounded-[2px] bg-[#F97316]" />
+                    Changed
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {totals.changedCount}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="h-2 w-2 rounded-[2px] bg-[#22C55E]" />
+                    Gone
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {totals.goneCount}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="h-2 w-2 rounded-[2px] bg-[#EAB308]" />
+                    Back again
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {totals.backAgainCount}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-1.5 flex items-center justify-between border-t border-border pt-1.5 font-semibold">
+                <span className="text-muted-foreground">Total events</span>
+                <span className="tabular-nums text-primary">{rangeTotalSum}</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Bottom X-axis: start date and end date only */}
+      {/* Bottom X-axis: start date and end date */}
       <div className="mt-1.5 flex shrink-0 items-center justify-between pl-7 text-[10.5px] tabular-nums text-muted-foreground">
         <span>{data[0]?.dateLabel}</span>
         <span>{data[data.length - 1]?.dateLabel}</span>

@@ -1337,7 +1337,7 @@ html.light[data-color-theme="mono"] svg circle[stroke="#161C2A"] {
   }
 }
 
-/* Theme-aware minimal scrollbar: compact floating thumb only, no track tray */
+/* Theme-aware ultra-thin scrollbar: tiny floating thumb only, no track tray */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
@@ -1348,17 +1348,18 @@ html.light[data-color-theme="mono"] svg circle[stroke="#161C2A"] {
   height: 4px;
 }
 
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent !important;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
+  background-color: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 ::-webkit-scrollbar-button {

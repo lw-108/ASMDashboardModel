@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react"
+import { SelectDropdown } from "@/components/ui/select-dropdown"
 
 export interface DataTableColumn<T> {
   key: string
@@ -47,7 +48,7 @@ export function DataTable<T>({
   return (
     <div
       className={`flex min-w-0 flex-col overflow-hidden rounded-[6px] border border-white/[0.05] bg-[#212735] ${
-        fillContainer && !scrollHeightClass ? "min-h-0 flex-1" : ""
+        fillContainer && !scrollHeightClass ? "min-h-0 flex-1" : "shrink-0"
       }`}
     >
       {/* Independently Scrollable Table Body Container */}
@@ -62,7 +63,7 @@ export function DataTable<T>({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`bg-[#1C2230] px-3 py-2.5 whitespace-nowrap ${col.headerClassName ?? ""}`}
+                  className={`bg-[#1C2230] px-3 py-2.5 text-center whitespace-nowrap ${col.headerClassName ?? ""}`}
                 >
                   {col.header}
                 </th>
@@ -109,20 +110,21 @@ export function DataTable<T>({
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#1C2230] px-3.5 py-2 text-[12px] text-[#98A0B2]">
           <div className="flex items-center gap-2.5">
             <span>Per page</span>
-            <select
-              value={perPage}
-              onChange={(e) => {
-                setPerPage(Number(e.target.value))
+            <SelectDropdown
+              value={String(perPage)}
+              onValueChange={(val) => {
+                setPerPage(Number(val))
                 setPage(1)
               }}
-              className="rounded-[4px] border border-white/[0.08] bg-[#212735] px-2 py-0.5 text-[12px] text-[#EEF1F7] focus:outline-none"
-            >
-              {perPageOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+              size="sm"
+              side="top"
+              ariaLabel="Rows per page"
+              contentClassName="min-w-[84px]"
+              options={perPageOptions.map((opt) => ({
+                value: String(opt),
+                label: String(opt),
+              }))}
+            />
             <span>
               Page {safePage} of {totalPages} · {data.length} total
             </span>

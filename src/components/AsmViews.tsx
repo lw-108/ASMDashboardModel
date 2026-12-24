@@ -1,16 +1,18 @@
 import { useState } from "react"
+import { Download, FileSpreadsheet, FileText } from "lucide-react"
 import {
   ASM_CHANGES,
   ASM_ENGINES,
-  ASM_EXPOSURE_VECTORS,
   ASM_FINDINGS,
   ASM_INTEGRATIONS,
-  ASM_JOBS,
   ASM_REPORTS,
   ASM_SCANS,
   ASM_SECURITY_SCORE,
+  ASM_SERVICES,
+  ASM_URLS,
   CLOUD_ASN_BREAKDOWN,
   EXPOSURE_BY_SEVERITY,
+  TOPOLOGY_GRAPH_NODES,
   type Severity,
 } from "@/data/asmData"
 import {
@@ -23,8 +25,9 @@ import { AskAiChat } from "@/components/AskAiChat"
 import { AssetsPanel } from "@/components/AssetsPanel"
 import { ChangesPanel } from "@/components/ChangesPanel"
 import { DataTable } from "@/components/DataTable"
+import { ExposurePanel } from "@/components/ExposurePanel"
+import { JobRegistryView } from "@/components/JobRegistryView"
 import { FindingsPanel } from "@/components/FindingsPanel"
-import { ExposureVectorIcon } from "@/components/icons"
 import { PlanPanel } from "@/components/PlanPanel"
 import { TargetsPanel } from "@/components/TargetsPanel"
 import { TopologyPanel } from "@/components/TopologyPanel"
@@ -81,11 +84,41 @@ export function AsmDashboardView({ onNavigate }: { onNavigate: (id: string) => v
         {/* Top Bento KPI Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {[
-            { label: "Total Discovered Assets", value: "4,812", sub: "318 Shadow IT / Unmanaged", accent: "from-[#1E2D4C] via-[#4458B8] to-[#B56183]", nav: "assets" },
-            { label: "Active Findings", value: "147", sub: "14 Critical · 38 High", accent: "from-[#1E2845] via-[#745AA1] to-[#D16B74]", nav: "findings" },
-            { label: "Exposed Risky Ports", value: "23", sub: "PostgreSQL, Redis, RDP, SSH", accent: "from-[#1E2D4C] via-[#3C52A8] to-[#92588B]", nav: "exposure" },
-            { label: "Certs Expiring < 30d", value: "19", sub: "3 Weak TLS 1.1 ciphers", accent: "from-[#1E2D4C] via-[#4E58B8] to-[#B65D7D]", nav: "urls" },
-            { label: "Mean Time to Remediate", value: "4.2d", sub: "86% SLA Compliance", accent: "from-[#1E2D4C] via-[#374A96] to-[#5B7CFA]", nav: "changes" },
+            {
+              label: "Total Discovered Assets",
+              value: String(ASM_SERVICES.length),
+              sub: `${ASM_SERVICES.filter((s) => s.shadowIt).length} Shadow IT / Unmanaged`,
+              accent: "from-[#1E2D4C] via-[#4458B8] to-[#B56183]",
+              nav: "assets",
+            },
+            {
+              label: "Active Findings",
+              value: String(ASM_FINDINGS.length),
+              sub: `${ASM_FINDINGS.filter((f) => f.severity === "Critical").length} Critical · ${ASM_FINDINGS.filter((f) => f.severity === "High").length} High`,
+              accent: "from-[#1E2845] via-[#745AA1] to-[#D16B74]",
+              nav: "findings",
+            },
+            {
+              label: "Exposed Risky Ports",
+              value: String(new Set(ASM_SERVICES.map((s) => s.port)).size),
+              sub: "PostgreSQL, Redis, RDP, SSH",
+              accent: "from-[#1E2D4C] via-[#3C52A8] to-[#92588B]",
+              nav: "exposure",
+            },
+            {
+              label: "Certs Expiring < 30d",
+              value: String(ASM_SERVICES.filter((s) => s.certificate && s.certificate.daysLeft < 30).length),
+              sub: `${ASM_SERVICES.filter((s) => s.certificate && s.certificate.daysLeft <= 0).length} Expired`,
+              accent: "from-[#1E2D4C] via-[#4E58B8] to-[#B65D7D]",
+              nav: "urls",
+            },
+            {
+              label: "Tracked Changes",
+              value: String(ASM_CHANGES.length),
+              sub: `${ASM_CHANGES.filter((c) => c.changeType === "Added").length} New · ${ASM_CHANGES.filter((c) => c.changeType !== "Added").length} Modified`,
+              accent: "from-[#1E2D4C] via-[#374A96] to-[#5B7CFA]",
+              nav: "changes",
+            },
           ].map((kpi) => (
             <button
               key={kpi.label}
@@ -365,112 +398,8 @@ export function AsmFindingsView() {
 }
 
 /* 8. Exposure */
-export function AsmExposureView({ onNavigate }: { onNavigate?: (navId: string) => void }) {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Exposure Posture Matrix"
-        subtitle="Attack-vector grouping across CVEs, open databases, cloud storage, web headers, and TLS hygiene"
-        rightBadge="5 Primary Vectors · 147 Findings"
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {ASM_EXPOSURE_VECTORS.map((v) => {
-            const isIncreasing = v.weeklyDelta.startsWith("+")
-            return (
-              <div
-                key={v.id}
-                className="flex flex-col justify-between rounded-[6px] border border-white/[0.05] bg-[#212735] p-5 transition-colors hover:border-[#3D62F5]/40"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[6px] border border-white/[0.06] bg-[#161C2A]">
-                        <ExposureVectorIcon vector={v.iconKey} className="h-[23px] w-[23px]" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[10.5px] font-medium tracking-[0.04em] text-[#85A5C8] uppercase">
-                          {v.categoryTag}
-                        </div>
-                        <h3 className="mt-0.5 text-[15px] leading-snug font-medium text-[#F4F6FA]">
-                          {v.name}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 text-right">
-                      <div className="text-[20px] leading-none font-semibold tabular-nums text-[#EEF1F7]">
-                        {v.totalFindings}
-                      </div>
-                      <div
-                        className={`mt-1 text-[10.5px] font-medium ${
-                          isIncreasing ? "text-[#D16B74]" : "text-[#4C92D4]"
-                        }`}
-                      >
-                        {v.weeklyDelta}
-                      </div>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 text-[12px] leading-[1.45] text-[#98A0B2]">{v.summary}</p>
-
-                  <div className="mt-3 rounded-[4px] border border-white/[0.04] bg-[#161C2A] px-3 py-2">
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] text-[#7B8498]">
-                      <span className="uppercase tracking-[0.04em]">Top Signal</span>
-                      <span>{v.slaCompliance}</span>
-                    </div>
-                    <div className="mt-1 truncate font-mono text-[11.5px] text-[#D8DFEC]">
-                      {v.topSignal}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
-                    <span className="rounded-[3px] border border-[#4D2C36] bg-[#2D1D26] px-2 py-0.5 text-[#D16B74]">
-                      {v.critical} Critical
-                    </span>
-                    <span className="rounded-[3px] border border-[#543A28] bg-[#2E2219] px-2 py-0.5 text-[#E0975C]">
-                      {v.high} High
-                    </span>
-                    <span className="rounded-[3px] border border-[#2D3D6B] bg-[#182342] px-2 py-0.5 text-[#7D9BFF]">
-                      {v.medium} Med
-                    </span>
-                    <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[#4C92D4]">
-                      {v.affectedAssets} Assets
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between text-[11.5px] text-[#838C9E]">
-                    <span>Remediation Progress</span>
-                    <span className="font-medium tabular-nums text-[#EEF1F7]">{v.remediationRate}%</span>
-                  </div>
-                  <div className="mt-2 h-[3px] w-full rounded-full bg-[#161C2A]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#1E2D4C] via-[#4458B8] to-[#B56183]"
-                      style={{ width: `${v.remediationRate}%` }}
-                    />
-                  </div>
-
-                  {onNavigate && (
-                    <div className="mt-3 flex justify-end border-t border-white/[0.04] pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate("findings")}
-                        className="text-[11.5px] font-medium text-[#85A5C8] transition-colors hover:text-white"
-                      >
-                        Inspect vector findings →
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-    </div>
-  )
+export function AsmExposureView() {
+  return <ExposurePanel />
 }
 
 /* 9. Changes */
@@ -478,43 +407,206 @@ export function AsmChangesView() {
   return <ChangesPanel />
 }
 
+const DATA_EXPORT_CARDS: Array<{
+  id: string
+  category: string
+  name: string
+  description: string
+  records: string
+  size: string
+}> = [
+  {
+    id: "EXP-FINDINGS",
+    category: "Security",
+    name: "Findings and exposures",
+    description: "Confirmed findings of every status, exposures included.",
+    records: `${ASM_FINDINGS.length} rows`,
+    size: "1.4 MB",
+  },
+  {
+    id: "EXP-ASSETS",
+    category: "Attack Surface",
+    name: "Assets",
+    description: "Domains, hosts, addresses and web applications.",
+    records: `${TOPOLOGY_GRAPH_NODES.length} rows`,
+    size: "3.1 MB",
+  },
+  {
+    id: "EXP-SERVICES",
+    category: "Attack Surface",
+    name: "Services",
+    description: "One row per host and port, with its web details and certificate.",
+    records: `${ASM_SERVICES.length} rows`,
+    size: "820 KB",
+  },
+  {
+    id: "EXP-URLS",
+    category: "Attack Surface",
+    name: "URLs",
+    description: "Web addresses and where each was found.",
+    records: `${ASM_URLS.length} rows`,
+    size: "2.3 MB",
+  },
+  {
+    id: "EXP-CERTS",
+    category: "Cryptography",
+    name: "TLS certificates",
+    description: "Certificates served now and when they end.",
+    records: `${ASM_SERVICES.filter((s) => Boolean(s.certificate)).length} rows`,
+    size: "540 KB",
+  },
+  {
+    id: "EXP-DNS",
+    category: "Infrastructure",
+    name: "DNS records",
+    description: "What names and addresses answer in DNS.",
+    records: `${new Set(ASM_SERVICES.map((s) => `${s.dnsType}:${s.dnsValue}`)).size} rows`,
+    size: "1.1 MB",
+  },
+  {
+    id: "EXP-TECH",
+    category: "Stack",
+    name: "Technologies",
+    description: "Software detected, with how many services run it.",
+    records: `${new Set(ASM_SERVICES.flatMap((s) => s.technologies)).size} rows`,
+    size: "190 KB",
+  },
+  {
+    id: "EXP-IPS",
+    category: "Network",
+    name: "IP addresses",
+    description: "Addresses and how many services are on each.",
+    records: `${new Set(ASM_SERVICES.map((s) => s.ip)).size} rows`,
+    size: "680 KB",
+  },
+]
+
 /* 10. Report & Export */
 export function AsmReportsView() {
-  const [downloadedId, setDownloadedId] = useState<string | null>(null)
+  const [downloadedKey, setDownloadedKey] = useState<string | null>(null)
+  const [pdfPreparing, setPdfPreparing] = useState(false)
+
+  const handleCardExport = (
+    id: string,
+    title: string,
+    category: string,
+    meta: string,
+    format: "csv" | "xlsx"
+  ) => {
+    const key = `${id}-${format}`
+    setDownloadedKey(key)
+    const headers = ["ID", "Dataset", "Category", "Details", "Format"]
+    const row = [id, title, category, meta, format.toUpperCase()]
+      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+      .join(",")
+    const blob = new Blob([[headers.join(","), row].join("\n")], {
+      type:
+        format === "xlsx"
+          ? "application/vnd.ms-excel;charset=utf-8;"
+          : "text/csv;charset=utf-8;",
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.${format}`
+    a.click()
+    URL.revokeObjectURL(url)
+    window.setTimeout(() => setDownloadedKey((cur) => (cur === key ? null : cur)), 2000)
+  }
+
+  const handlePdfDownload = () => {
+    setPdfPreparing(true)
+    window.print()
+    window.setTimeout(() => setPdfPreparing(false), 2000)
+  }
+
+  const allCards = [
+    ...DATA_EXPORT_CARDS,
+    ...ASM_REPORTS.map((r) => ({
+      id: r.id,
+      category: r.framework,
+      name: r.name,
+      description: `Scope: ${r.scope}`,
+      records: r.generatedAt,
+      size: r.size,
+    })),
+  ]
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Report & Export"
-        subtitle="Executive attack surface briefs, compliance framework audits, and raw inventory exports"
-        rightBadge="Automated Weekly Digest Active"
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        {ASM_REPORTS.map((r) => (
-          <div key={r.id} className="flex flex-col justify-between rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11px] font-medium text-[#4C92D4]">
-                  {r.framework}
-                </span>
-                <span className="text-[11px] text-[#838C9E]">{r.generatedAt} · {r.size}</span>
-              </div>
-              <h3 className="mt-2.5 text-[14.5px] font-medium text-[#F4F6FA]">{r.name}</h3>
-              <p className="mt-1 text-[12px] text-[#98A0B2]">Scope: {r.scope}</p>
-            </div>
-            <div className="mt-4 flex items-center justify-between border-t border-white/[0.05] pt-3">
-              <span className="text-[11.5px] text-[#838C9E]">Format: {r.format}</span>
-              <button
-                type="button"
-                onClick={() => setDownloadedId(r.id)}
-                className="rounded-[4px] bg-[#364EE4] px-3 py-1 text-[12px] font-medium text-white hover:bg-[#465DF2]"
-              >
-                {downloadedId === r.id ? "Export Ready ✓" : `Download ${r.format}`}
-              </button>
-            </div>
-          </div>
-        ))}
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-medium tracking-[-0.015em] text-foreground">
+            Report &amp; Export
+          </h1>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
+            Take the attack surface out of the application. Export datasets in CSV or XLSX, or download the full PDF report.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handlePdfDownload}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+        >
+          <FileText className="h-3.5 w-3.5" />
+          {pdfPreparing ? "Preparing PDF..." : "Download report (PDF)"}
+        </button>
       </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {allCards.map((card) => {
+            const csvDone = downloadedKey === `${card.id}-csv`
+            const xlsxDone = downloadedKey === `${card.id}-xlsx`
+            return (
+              <div
+                key={card.id}
+                className="flex flex-col justify-between rounded-[8px] border border-border bg-card p-4 transition-colors hover:border-primary/40"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-[4px] border border-border bg-muted/60 px-2 py-0.5 text-[10.5px] font-medium text-foreground">
+                      {card.category}
+                    </span>
+                    <span className="text-[11px] tabular-nums text-muted-foreground">
+                      {card.records} · {card.size}
+                    </span>
+                  </div>
+                  <h3 className="mt-2.5 text-[14px] font-semibold text-foreground">
+                    {card.name}
+                  </h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                    {card.description}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-end gap-2 border-t border-border pt-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCardExport(card.id, card.name, card.category, card.description, "csv")
+                    }
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+                  >
+                    <Download className="h-3 w-3" />
+                    {csvDone ? "CSV ✓" : "CSV"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCardExport(card.id, card.name, card.category, card.description, "xlsx")
+                    }
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+                  >
+                    <FileSpreadsheet className="h-3 w-3" />
+                    {xlsxDone ? "XLSX ✓" : "XLSX"}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -612,66 +704,7 @@ export function AsmScansView() {
 
 /* 13. Job Registry */
 export function AsmJobRegistryView() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Job Registry"
-        subtitle="Distributed worker task execution logs, shard distribution, and retry telemetry"
-        rightBadge="Worker Pool: EU-West & US-East"
-      />
-      <DataTable
-        data={ASM_JOBS}
-        getRowKey={(j) => j.jobId}
-        columns={[
-          {
-            key: "id",
-            header: "Job ID",
-            cellClassName: "font-mono text-[12px] text-[#85A5C8]",
-            render: (j) => j.jobId,
-          },
-          {
-            key: "engine",
-            header: "Engine",
-            cellClassName: "text-[12.5px] text-[#F4F6FA]",
-            render: (j) => j.engine,
-          },
-          {
-            key: "shard",
-            header: "Target Shard",
-            cellClassName: "text-[12.5px] text-[#BCC3D1]",
-            render: (j) => j.targetShard,
-          },
-          {
-            key: "worker",
-            header: "Worker Node",
-            cellClassName: "text-[12.5px] text-[#98A0B2]",
-            render: (j) => j.worker,
-          },
-          {
-            key: "latency",
-            header: "Latency",
-            cellClassName: "text-[12.5px] tabular-nums text-[#EEF1F7]",
-            render: (j) => j.latency,
-          },
-          {
-            key: "state",
-            header: "State",
-            render: (j) => (
-              <span
-                className={`rounded-[3px] px-2 py-0.5 text-[11px] font-medium ${
-                  j.state === "Retrying"
-                    ? "bg-[#2D1D26] text-[#D16B74]"
-                    : "bg-[#132238] text-[#4C92D4]"
-                }`}
-              >
-                {j.state}
-              </span>
-            ),
-          },
-        ]}
-      />
-    </div>
-  )
+  return <JobRegistryView />
 }
 
 /* 14. Integrations */

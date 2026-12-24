@@ -162,7 +162,7 @@ export function App() {
       case "findings":
         return <AsmFindingsView />
       case "exposure":
-        return <AsmExposureView onNavigate={setActiveNav} />
+        return <AsmExposureView />
       case "changes":
         return <AsmChangesView />
       case "report-export":
@@ -447,9 +447,13 @@ export function App() {
           </nav>
         </aside>
 
-        {/* Main Content Canvas (Pinned Header Shell; zero wasted bottom padding) */}
+        {/* Main Content Canvas (Dashboard & Topology pinned; all other pages & inner pages scrollable) */}
         <main
-          className={`app-canvas-bg flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+          className={`app-canvas-bg flex min-h-0 min-w-0 flex-1 flex-col ${
+            activeNav === "dashboard" || activeNav === "topology"
+              ? "overflow-hidden"
+              : "overflow-y-auto"
+          } ${
             activeNav === "topology" ? "p-3.5" : "px-3.5 pt-3.5 pb-3 sm:px-[24px] sm:pt-[16px] sm:pb-[12px]"
           }`}
         >

@@ -7,6 +7,7 @@ import {
 } from "@/data/asmData"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
 import { TechIcon } from "@/components/TechIcon"
+import { SelectDropdown } from "@/components/ui/select-dropdown"
 
 function formatCertExpiry(daysLeft: number): string {
   const dt = new Date(Date.UTC(2026, 11, 23 + daysLeft, 22, 10))
@@ -27,26 +28,55 @@ function formatCertExpiry(daysLeft: number): string {
   )
 }
 
-function ChangeTypeBadge({ type }: { type: AsmChangeEvent["changeType"] }) {
+type ChangeKind = "New" | "Changed"
+type AssetKind = "Public host" | "Web application"
+
+function deriveChangeRow(row: AsmChangeEvent): {
+  assetType: AssetKind
+  changeKind: ChangeKind
+  whatChanged: string
+} {
+  const isWeb = /^https?:\/\//i.test(row.asset)
+  const assetType: AssetKind = isWeb ? "Web application" : "Public host"
+
+  if (row.changeType === "Added") {
+    return { assetType, changeKind: "New", whatChanged: "—" }
+  }
+  if (row.changeType === "Cert Alert") {
+    return { assetType, changeKind: "Changed", whatChanged: "New certificate" }
+  }
+  if (row.changeType === "Exposure Opened") {
+    return { assetType, changeKind: "Changed", whatChanged: "Exposure opened" }
+  }
+  if (row.changeType === "Decommissioned") {
+    return { assetType, changeKind: "Changed", whatChanged: "Decommissioned" }
+  }
+  const lower = row.detail.toLowerCase()
+  if (lower.includes("cert")) return { assetType, changeKind: "Changed", whatChanged: "New certificate" }
+  if (lower.includes("port")) return { assetType, changeKind: "Changed", whatChanged: "Port changed" }
+  if (lower.includes("dns") || lower.includes("record")) return { assetType, changeKind: "Changed", whatChanged: "DNS record" }
+  return { assetType, changeKind: "Changed", whatChanged: "Configuration" }
+}
+
+function ChangeKindBadge({ kind }: { kind: ChangeKind }) {
   const cls =
-    type === "Added"
-      ? "border-blue-500/35 bg-blue-500/12 text-blue-600 dark:text-blue-400"
-      : type === "Exposure Opened"
-        ? "border-red-500/35 bg-red-500/12 text-red-600 dark:text-red-400"
-        : type === "Cert Alert"
-          ? "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-400"
-          : type === "Decommissioned"
-            ? "border-border bg-muted text-muted-foreground"
-            : "border-border bg-muted/60 text-foreground"
+    kind === "New"
+      ? "border-blue-500/45 bg-blue-500/12 text-blue-600 dark:text-blue-400"
+      : "border-amber-500/45 bg-amber-500/12 text-amber-700 dark:text-amber-400"
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-[1px] text-[10.5px] font-medium whitespace-nowrap ${cls}`}>
-      {type}
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls}`}
+    >
+      {kind}
     </span>
   )
 }
 
 export function ChangesPanel() {
   const [search, setSearch] = useState("")
+  const [changeFilter, setChangeFilter] = useState<"all" | ChangeKind>("all")
+  const [whatChangedFilter, setWhatChangedFilter] = useState<string>("all")
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest")
   const [selectedChange, setSelectedChange] = useState<AsmChangeEvent | null>(null)
 
   useEffect(() => {
@@ -58,93 +88,90 @@ export function ChangesPanel() {
     return () => window.removeEventListener("keydown", onKey)
   }, [selectedChange])
 
+  const enriched = useMemo(
+    () => ASM_CHANGES.map((row) => ({ row, ...deriveChangeRow(row) })),
+    []
+  )
+
+  const whatChangedOptions = useMemo(() => {
+    const vals = new Set<string>()
+    for (const item of enriched) {
+      if (item.whatChanged !== "—") vals.add(item.whatChanged)
+    }
+    return Array.from(vals)
+  }, [enriched])
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return ASM_CHANGES
-    return ASM_CHANGES.filter(
-      (c) =>
-        c.asset.toLowerCase().includes(q) ||
-        c.detail.toLowerCase().includes(q) ||
-        c.changeType.toLowerCase().includes(q) ||
-        c.target.toLowerCase().includes(q)
-    )
-  }, [search])
+    const list = enriched.filter((item) => {
+      if (changeFilter !== "all" && item.changeKind !== changeFilter) return false
+      if (whatChangedFilter !== "all" && item.whatChanged !== whatChangedFilter) return false
+      if (!q) return true
+      return (
+        item.row.asset.toLowerCase().includes(q) ||
+        item.assetType.toLowerCase().includes(q) ||
+        item.changeKind.toLowerCase().includes(q) ||
+        item.whatChanged.toLowerCase().includes(q) ||
+        item.row.detail.toLowerCase().includes(q) ||
+        item.row.target.toLowerCase().includes(q)
+      )
+    })
+    return sortOrder === "oldest" ? [...list].reverse() : list
+  }, [enriched, search, changeFilter, whatChangedFilter, sortOrder])
 
-  const columns: DataTableColumn<AsmChangeEvent>[] = [
+  type EnrichedChange = (typeof enriched)[number]
+
+  const columns: DataTableColumn<EnrichedChange>[] = [
     {
       key: "asset",
       header: "Asset",
-      render: (row) => (
-        <div className="min-w-0">
-          <div className="truncate text-[12.5px] font-medium text-foreground">
-            {row.asset}
-          </div>
-          <div className="truncate text-[11px] text-muted-foreground">
-            {row.target}
-          </div>
-        </div>
-      ),
+      cellClassName: "font-semibold text-[12.5px] text-foreground whitespace-nowrap",
+      render: (item) => item.row.asset,
     },
     {
-      key: "changeType",
+      key: "type",
+      header: "Type",
+      cellClassName: "text-[12.5px] text-foreground/85 whitespace-nowrap",
+      render: (item) => item.assetType,
+    },
+    {
+      key: "change",
       header: "Change",
-      render: (row) => <ChangeTypeBadge type={row.changeType} />,
+      render: (item) => <ChangeKindBadge kind={item.changeKind} />,
     },
     {
-      key: "severity",
-      header: "Risk",
-      render: (row) => (
-        <span
-          data-severity={row.severity}
-          className="inline-flex items-center rounded-[4px] border px-2 py-[1.5px] text-[10.5px] font-semibold"
-        >
-          {row.severity}
+      key: "whatChanged",
+      header: "What Changed",
+      cellClassName: "text-[12.5px] text-foreground/85 whitespace-nowrap",
+      render: (item) => (
+        <span className={item.whatChanged === "—" ? "text-muted-foreground" : "font-medium"}>
+          {item.whatChanged}
         </span>
       ),
     },
     {
-      key: "detail",
-      header: "Details",
-      render: (row) => (
-        <span className="line-clamp-1 max-w-[360px] text-[12px] text-muted-foreground">
-          {row.detail}
-        </span>
-      ),
-    },
-    {
-      key: "timestamp",
+      key: "when",
       header: "When",
-      headerClassName: "text-right",
-      cellClassName: "text-right whitespace-nowrap",
-      render: (row) => (
-        <span className="text-[11.5px] tabular-nums text-muted-foreground">
-          {row.timestamp}
-        </span>
-      ),
+      cellClassName: "text-[12.5px] tabular-nums text-foreground/90 whitespace-nowrap",
+      render: (item) => item.row.timestamp,
     },
   ]
 
-  const matchedService = useMemo(() => {
-    if (!selectedChange) return null
-    return (
-      ASM_SERVICES.find(
-        (s) =>
-          selectedChange.asset.includes(s.host) ||
-          selectedChange.asset.includes(s.ip) ||
-          selectedChange.detail.includes(s.ip)
-      ) ??
-      ASM_SERVICES.find((s) => s.domain === selectedChange.target) ??
-      ASM_SERVICES[0] ??
-      null
+  const matchedServices = useMemo(() => {
+    if (!selectedChange) return []
+    const exact = ASM_SERVICES.filter(
+      (s) =>
+        selectedChange.asset.includes(s.host) ||
+        selectedChange.asset.includes(s.ip) ||
+        selectedChange.detail.includes(s.ip)
     )
+    if (exact.length > 0) return exact
+    const byDomain = ASM_SERVICES.filter((s) => s.domain === selectedChange.target)
+    if (byDomain.length > 0) return byDomain.slice(0, 7)
+    return ASM_SERVICES.slice(0, 5)
   }, [selectedChange])
 
-  const cloudProvider = useMemo(() => {
-    const txt = `${selectedChange?.detail ?? ""} ${matchedService?.webServer ?? ""}`.toLowerCase()
-    if (txt.includes("azure")) return "azure"
-    if (txt.includes("gcp") || txt.includes("google")) return "gcp"
-    return "aws"
-  }, [selectedChange, matchedService])
+  const matchedService = matchedServices[0] ?? null
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
@@ -163,9 +190,9 @@ export function ChangesPanel() {
         </span>
       </div>
 
-      {/* Search Bar */}
-      <div className="flex shrink-0 items-center gap-2">
-        <div className="relative w-full max-w-[280px]">
+      {/* Filter Bar matching reference screenshot */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="relative w-full max-w-[240px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
@@ -174,29 +201,95 @@ export function ChangesPanel() {
             className="w-full rounded-[6px] border border-border bg-card py-[6.5px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
           />
         </div>
+
+        <SelectDropdown
+          value={changeFilter}
+          onValueChange={(val) => setChangeFilter(val as "all" | ChangeKind)}
+          ariaLabel="Filter by change type"
+          options={[
+            { value: "all", label: "All changes" },
+            { value: "New", label: "New" },
+            { value: "Changed", label: "Changed" },
+          ]}
+        />
+
+        <SelectDropdown
+          value={whatChangedFilter}
+          onValueChange={setWhatChangedFilter}
+          ariaLabel="Filter by what changed"
+          options={[
+            { value: "all", label: "Anything changed" },
+            ...whatChangedOptions.map((opt) => ({ value: opt, label: opt })),
+          ]}
+        />
+
+        <SelectDropdown
+          value={sortOrder}
+          onValueChange={(val) => setSortOrder(val as "newest" | "oldest")}
+          ariaLabel="Sort changes"
+          options={[
+            { value: "newest", label: "Newest first" },
+            { value: "oldest", label: "Oldest first" },
+          ]}
+        />
       </div>
 
       {/* Changes Data Table */}
       <DataTable
-        key={search}
+        key={`${search}-${changeFilter}-${whatChangedFilter}-${sortOrder}`}
         data={filtered}
         columns={columns}
-        getRowKey={(row) => row.id}
-        onRowClick={(row) => setSelectedChange(row)}
-        defaultPerPage={10}
+        getRowKey={(item) => item.row.id}
+        onRowClick={(item) => setSelectedChange(item.row)}
+        defaultPerPage={25}
+        perPageOptions={[10, 25, 50]}
       />
 
       {/* Centered Host / Change Detail Modal (matching reference screenshot) */}
       {selectedChange && (() => {
-        const ip = matchedService?.ip ?? "16.4.138.59"
-        const port = matchedService?.port ?? 443
-        const protocol = matchedService?.protocol ?? "tcp"
+        const ip = matchedService?.ip ?? "106.51.154.132"
+        const assetSubtitle = /^https?:\/\//i.test(selectedChange.asset)
+          ? "Web application"
+          : "Public host"
         const ptrValue =
           matchedService?.dnsType === "A"
-            ? `ec2-${ip.replace(/\./g, "-")}.ap-south-1.compute.amazonaws.com`
-            : matchedService?.dnsValue ?? `ec2-${ip.replace(/\./g, "-")}.ap-south-1.compute.amazonaws.com`
-        const cert = matchedService?.certificate
-        const techs = matchedService?.technologies ?? []
+            ? `${ip}.actcorp.in`
+            : matchedService?.dnsValue ?? `${ip}.actcorp.in`
+        const openServices =
+          matchedServices.length > 0
+            ? matchedServices.map((s) => ({
+                id: s.id,
+                port: s.port,
+                protocol: s.protocol || "tcp",
+                source: s.dataSource ?? "Search data",
+                severity: s.riskLevel,
+              }))
+            : [
+                {
+                  id: "default-22",
+                  port: 22,
+                  protocol: "tcp",
+                  source: "Search data",
+                  severity: "Medium" as const,
+                },
+                {
+                  id: "default-443",
+                  port: 443,
+                  protocol: "tcp",
+                  source: "Search data",
+                  severity: "Low" as const,
+                },
+              ]
+
+        const certList = matchedServices
+          .map((s) => s.certificate)
+          .filter((c): c is NonNullable<typeof c> => Boolean(c))
+          .filter((cert, idx, arr) => arr.findIndex((x) => x.subject === cert.subject) === idx)
+          .slice(0, 3)
+
+        const techs = Array.from(
+          new Set(matchedServices.flatMap((s) => s.technologies))
+        )
 
         return (
           <div
@@ -208,7 +301,7 @@ export function ChangesPanel() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[88vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[12px] border border-border bg-card text-foreground shadow-2xl animate-in zoom-in-95 duration-150"
+              className="flex max-h-[88vh] w-full max-w-[620px] flex-col overflow-hidden rounded-[12px] border border-border bg-card text-foreground shadow-2xl animate-in zoom-in-95 duration-150"
             >
               {/* Modal Header */}
               <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-6 py-4">
@@ -217,7 +310,7 @@ export function ChangesPanel() {
                     {selectedChange.asset}
                   </h2>
                   <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-                    Public host
+                    {assetSubtitle}
                   </p>
                 </div>
                 <button
@@ -232,13 +325,6 @@ export function ChangesPanel() {
 
               {/* Scrollable Body */}
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5 text-[13px]">
-                {/* Cloud Badge */}
-                <div>
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted/70 px-2.5 py-0.5 text-[11.5px] font-medium text-foreground">
-                    Cloud: {cloudProvider}
-                  </span>
-                </div>
-
                 {/* ADDRESSES */}
                 <div>
                   <div className="text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
@@ -259,29 +345,36 @@ export function ChangesPanel() {
                   </p>
                 </div>
 
-                {/* OPEN SERVICES */}
+                {/* OPEN SERVICES (grouped multi-row container) */}
                 <div>
                   <div className="text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                     Open Services
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-border bg-muted/25 px-3.5 py-2.5">
-                    <div className="flex items-center gap-2 font-semibold tabular-nums text-foreground">
-                      <span>
-                        {port}/{protocol}
-                      </span>
-                      <span className="text-muted-foreground">—</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-foreground">
-                        {matchedService?.dataSource ?? "Search data"}
-                      </span>
-                      <span
-                        data-severity={selectedChange.severity}
-                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                  <div className="mt-2 divide-y divide-border overflow-hidden rounded-[8px] border border-border bg-muted/20">
+                    {openServices.map((svc) => (
+                      <div
+                        key={svc.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
                       >
-                        {selectedChange.severity}
-                      </span>
-                    </div>
+                        <div className="flex items-center gap-2 font-semibold tabular-nums text-foreground">
+                          <span>
+                            {svc.port}/{svc.protocol}
+                          </span>
+                          <span className="text-muted-foreground">—</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                            {svc.source}
+                          </span>
+                          <span
+                            data-severity={svc.severity}
+                            className="min-w-[58px] rounded-full border px-2.5 py-0.5 text-center text-[11px] font-semibold"
+                          >
+                            {svc.severity}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -300,39 +393,43 @@ export function ChangesPanel() {
                   </div>
                 </div>
 
-                {/* CERTIFICATES */}
+                {/* CERTIFICATES (grouped multi-row container) */}
                 <div>
                   <div className="text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                     Certificates
                   </div>
-                  {cert ? (
-                    <div className="mt-2 rounded-[8px] border border-border bg-muted/25 p-3.5 text-[12.5px]">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-foreground">
-                          CN={cert.subject}
-                        </span>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                            cert.daysLeft <= 0
-                              ? "border-red-500/35 bg-red-500/12 text-red-600 dark:text-red-400"
-                              : cert.daysLeft < 30
-                                ? "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-400"
-                                : "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
-                          }`}
-                        >
-                          {cert.daysLeft <= 0
-                            ? "Expired"
-                            : cert.daysLeft < 30
-                              ? "Expiring"
-                              : "Valid"}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 text-[12px] text-muted-foreground">
-                        Issued by {cert.issuer}, ends {formatCertExpiry(cert.daysLeft)}
-                      </div>
-                      <div className="mt-1 text-[12px] text-foreground">
-                        {cert.subject}
-                      </div>
+                  {certList.length > 0 ? (
+                    <div className="mt-2 divide-y divide-border overflow-hidden rounded-[8px] border border-border bg-muted/20">
+                      {certList.map((cert) => (
+                        <div key={cert.subject} className="p-3.5 text-[12.5px]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-foreground">
+                              CN={cert.subject}
+                            </span>
+                            <span
+                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                cert.daysLeft <= 0
+                                  ? "border-red-500/40 bg-red-500/12 text-red-600 dark:text-red-400"
+                                  : cert.daysLeft < 30
+                                    ? "border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-400"
+                                    : "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                              }`}
+                            >
+                              {cert.daysLeft <= 0
+                                ? "Expired"
+                                : cert.daysLeft < 30
+                                  ? "Expiring soon"
+                                  : "Valid"}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 text-[12px] text-muted-foreground">
+                            Issued by {cert.issuer}, ends {formatCertExpiry(cert.daysLeft)}
+                          </div>
+                          <div className="mt-1 text-[12px] text-muted-foreground">
+                            {cert.subject}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   ) : (
                     <p className="mt-1.5 text-[12.5px] text-muted-foreground">

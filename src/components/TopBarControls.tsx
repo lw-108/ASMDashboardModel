@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react"
 
-import { AcmeTechLogo, ClientAvatarIcon } from "@/components/icons"
+import { AcmeTechLogo } from "@/components/icons"
 import { useTheme, type ColorTheme } from "@/components/theme-provider"
 import {
   DropdownMenu,
@@ -125,6 +125,14 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS)
   const [notifFilter, setNotifFilter] = useState<NotifFilter>("all")
   const [sessionNotice, setSessionNotice] = useState<string | null>(null)
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+
+  const avatarSrc =
+    colorTheme === "mono"
+      ? "/shadcn.svg"
+      : colorTheme === "marine"
+        ? "/marine.svg"
+        : "/gradient.svg"
 
   const headerRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -142,6 +150,7 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
         setTimeout(() => searchInputRef.current?.focus(), 0)
       } else if (e.key === "Escape") {
         setOpenMenu(null)
+        setAvatarModalOpen(false)
       }
     }
     document.addEventListener("mousedown", handleOutside)
@@ -258,17 +267,17 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
             type="button"
             aria-label="Search"
             onClick={() => toggleMenu("search")}
-            className={`flex h-[32px] items-center gap-2 rounded-[5px] border px-2.5 text-[12px] transition-colors ${
+            className={`inline-flex h-8 items-center gap-2 rounded-md border px-2.5 text-[12px] shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
               openMenu === "search"
-                ? "border-[#5B7CFA] bg-[#161E34] text-[#F4F6FA]"
-                : "border-white/[0.06] bg-[#111829] text-[#8F9BB3] hover:border-white/[0.12] hover:text-[#E2E8F5]"
+                ? "border-ring bg-accent text-accent-foreground"
+                : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             }`}
           >
-            <Search className="h-[14px] w-[14px] text-[#85A5C8]" strokeWidth={1.9} />
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.9} />
             <span className="hidden w-[168px] truncate text-left md:inline">
               {searchQuery ? searchQuery : "Search assets, CVEs, actors..."}
             </span>
-            <kbd className="hidden items-center gap-0.5 rounded-[4px] border border-border bg-background px-1.5 py-[1px] font-sans text-[10px] font-medium text-muted-foreground lg:inline-flex">
+            <kbd className="hidden items-center gap-0.5 rounded border border-border bg-background px-1.5 py-[1px] font-sans text-[10px] font-medium text-muted-foreground lg:inline-flex">
               <span>Ctrl</span>
               <span className="opacity-60">+</span>
               <span>K</span>
@@ -276,29 +285,29 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
           </button>
 
           {openMenu === "search" && (
-            <div className="absolute right-0 mt-2 w-[390px] overflow-hidden rounded-[6px] border border-[#35394A] bg-[#212735] shadow-2xl">
-              <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[#161C2A] px-3 py-2.5">
-                <Search className="h-[15px] w-[15px] shrink-0 text-[#5B7CFA]" />
+            <div className="absolute right-0 mt-2 w-[390px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
+              <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-3 py-2.5">
+                <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <input
                   ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter findings, hosts, URLs, threat actors..."
-                  className="w-full bg-transparent text-[12.5px] text-[#F4F6FA] placeholder-[#7B8498] focus:outline-none"
+                  className="w-full bg-transparent text-[12.5px] text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     aria-label="Clear search"
                     onClick={() => setSearchQuery("")}
-                    className="rounded p-0.5 text-[#838C9E] hover:bg-white/[0.06] hover:text-white"
+                    className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
-                    <X className="h-[13px] w-[13px]" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center gap-1 border-b border-white/[0.05] px-3 py-1.5 text-[11px]">
+              <div className="flex items-center gap-1 border-b border-border bg-popover px-3 py-1.5 text-[11px]">
                 {(
                   [
                     { id: "all", label: "All" },
@@ -312,10 +321,10 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
                     key={tab.id}
                     type="button"
                     onClick={() => setSearchScope(tab.id)}
-                    className={`rounded-[3px] px-2 py-0.5 transition-colors ${
+                    className={`rounded-md px-2 py-0.5 transition-colors ${
                       searchScope === tab.id
-                        ? "bg-[#364EE4] font-medium text-white"
-                        : "text-[#8D96A8] hover:bg-white/[0.05] hover:text-[#E2E8F5]"
+                        ? "bg-primary font-medium text-primary-foreground"
+                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                     }`}
                   >
                     {tab.label}
@@ -323,9 +332,9 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
                 ))}
               </div>
 
-              <div className="max-h-[290px] divide-y divide-white/[0.04] overflow-y-auto">
+              <div className="max-h-[290px] divide-y divide-border overflow-y-auto bg-popover">
                 {searchItems.length === 0 ? (
-                  <div className="px-4 py-6 text-center text-[12px] text-[#838C9E]">
+                  <div className="px-4 py-6 text-center text-[12px] text-muted-foreground">
                     No matching items for &ldquo;{searchQuery}&rdquo;
                   </div>
                 ) : (
@@ -337,17 +346,17 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
                         onNavigate(item.nav)
                         setOpenMenu(null)
                       }}
-                      className="flex w-full items-start justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#293142]"
+                      className="flex w-full items-start justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-accent"
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-[12.5px] font-medium text-[#EEF1F7]">
+                        <div className="truncate text-[12.5px] font-medium text-foreground">
                           {item.title}
                         </div>
-                        <div className="mt-0.5 truncate text-[11px] text-[#8D96A8]">
+                        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                           {item.subtitle}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-[3px] border border-[#1C3554] bg-[#132238] px-1.5 py-[1px] text-[10px] font-medium text-[#85A5C8]">
+                      <span className="shrink-0 rounded-md border border-border bg-muted px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
                         {item.badge}
                       </span>
                     </button>
@@ -364,15 +373,15 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
             type="button"
             aria-label="Notifications"
             onClick={() => toggleMenu("notifications")}
-            className={`relative flex h-[32px] w-[32px] items-center justify-center rounded-[5px] border transition-colors ${
+            className={`relative inline-flex h-8 w-8 items-center justify-center rounded-md border shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
               openMenu === "notifications"
-                ? "border-[#5B7CFA] bg-[#161E34] text-white"
-                : "border-white/[0.06] bg-[#111829] text-[#94A0B8] hover:border-white/[0.12] hover:text-white"
+                ? "border-ring bg-accent text-accent-foreground"
+                : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             }`}
           >
-            <Bell className="h-[15.5px] w-[15.5px]" strokeWidth={1.85} />
+            <Bell className="h-4 w-4" strokeWidth={1.85} />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#D16B74] px-1 text-[9.5px] font-semibold text-white">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9.5px] font-semibold text-white ring-2 ring-background">
                 {unreadCount}
               </span>
             )}
@@ -489,14 +498,24 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
           <DropdownMenuTrigger
             aria-label="Account profile menu"
             onClick={() => setOpenMenu(null)}
-            className="flex h-[34px] items-center gap-2 rounded-[5px] border border-white/[0.06] bg-[#111829] px-2 text-[#BAC5D8] transition-colors outline-none hover:border-white/[0.12] hover:text-white data-popup-open:border-ring data-popup-open:text-foreground"
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-muted/40 px-2 text-foreground shadow-xs transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-popup-open:border-ring data-popup-open:bg-accent data-popup-open:text-accent-foreground"
           >
-            <ClientAvatarIcon className="h-[22px] w-[22px] shrink-0" />
+            <img
+              src={avatarSrc}
+              alt="Alex Mercer"
+              title="Click to preview profile picture"
+              onClick={(e) => {
+                e.stopPropagation()
+                setOpenMenu(null)
+                setAvatarModalOpen(true)
+              }}
+              className="h-[22px] w-[22px] shrink-0 cursor-zoom-in rounded-full object-cover transition-transform hover:scale-110"
+            />
             <div className="hidden text-left leading-tight sm:block">
-              <div className="text-[12px] font-medium text-[#F4F6FA]">Alex Mercer</div>
-              <div className="text-[10px] text-[#7F8BA2]">Acme SecOps</div>
+              <div className="text-[12px] font-medium text-foreground">Alex Mercer</div>
+              <div className="text-[10px] text-muted-foreground">Acme SecOps</div>
             </div>
-            <ChevronDown className="h-[13px] w-[13px] text-[#8E9AAF]" strokeWidth={2} />
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={2} />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
@@ -507,7 +526,18 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
             {/* Analyst Identity Header */}
             <div className="mb-1 rounded-lg border border-border/60 bg-muted/60 px-3 py-2.5">
               <div className="flex items-center gap-2.5">
-                <ClientAvatarIcon className="h-[30px] w-[30px] shrink-0" />
+                <button
+                  type="button"
+                  title="Maximize profile picture"
+                  onClick={() => setAvatarModalOpen(true)}
+                  className="shrink-0 cursor-zoom-in rounded-full ring-1 ring-border transition-transform hover:scale-105 hover:ring-primary focus:outline-none"
+                >
+                  <img
+                    src={avatarSrc}
+                    alt="Alex Mercer"
+                    className="h-[34px] w-[34px] rounded-full object-cover"
+                  />
+                </button>
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-medium text-foreground">
                     Alex Mercer
@@ -710,6 +740,53 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {/* Maximized Profile Picture Preview Dialog */}
+      {avatarModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Profile picture preview"
+          onClick={() => setAvatarModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[3px] animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex w-full max-w-[360px] flex-col items-center gap-4 overflow-hidden rounded-2xl border border-border bg-card p-6 text-foreground shadow-2xl animate-in zoom-in-95 duration-150"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="truncate text-[14px] font-semibold text-foreground">
+                  Alex Mercer
+                </div>
+                <div className="truncate text-[11.5px] text-muted-foreground">
+                  a.mercer@acmetech.io
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close profile picture dialog"
+                onClick={() => setAvatarModalOpen(false)}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-3 shadow-inner">
+              <img
+                src={avatarSrc}
+                alt="Alex Mercer profile avatar"
+                className="h-[240px] w-[240px] rounded-xl object-cover"
+              />
+            </div>
+
+            <div className="inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 text-[11px] font-medium text-muted-foreground capitalize">
+              Theme avatar: {colorTheme === "mono" ? "Monochrome (shadcn)" : colorTheme === "marine" ? "Marine" : "Primary Gradient"}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   )
 }

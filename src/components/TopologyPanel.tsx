@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   Cloud,
   Database,
@@ -18,13 +18,13 @@ import {
   Unlock,
   X,
 } from "lucide-react"
-import { AssetFullDetail } from "@/components/AssetFullDetail"
 import { useTheme } from "@/components/theme-provider"
+import { TechIcon } from "@/components/TechIcon"
+import { SelectDropdown } from "@/components/ui/select-dropdown"
 import {
   ASM_SERVICES,
   TOPOLOGY_GRAPH_EDGES,
   TOPOLOGY_GRAPH_NODES,
-  type AsmServiceRecord,
   type TopologyLayerNode,
 } from "@/data/asmData"
 
@@ -56,12 +56,8 @@ const COLUMN_HEADERS = [
 
 function getLayerColor(
   layer: TopologyLayerNode["layer"],
-  isDark: boolean,
-  isMono: boolean
+  isDark: boolean
 ) {
-  if (isMono) {
-    return isDark ? "#E4E4E7" : "#27272A"
-  }
   switch (layer) {
     case "DOMAIN":
       return isDark ? "#38BDF8" : "#0284C7"
@@ -112,13 +108,14 @@ function LayerIcon({
   }
 }
 
-function getStateDotColor(node: TopologyLayerNode): string {
-  if (node.meta.toLowerCase().includes("no dns")) return "#64748B" // Gray: inactive/unresolved
-  if (node.risk === "Critical") return "#22C55E" // Online active (ring highlights critical severity)
-  if (node.risk === "High") return "#F59E0B" // Warning
-  if (node.risk === "Medium") return "#22C55E" // Active
-  return "#22C55E"
-}
+// High-contrast hand cursors for light theme (visible over pure white canvas & borders)
+const LIGHT_GRAB_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="#ffffff" d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path fill="#ffffff" d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path fill="#ffffff" d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path fill="#ffffff" d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`
+)}") 12 12, grab`
+
+const LIGHT_GRABBING_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="#0f172a" d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path fill="#0f172a" d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path fill="#0f172a" d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path fill="#0f172a" d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path fill="#0f172a" d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>`
+)}") 12 12, grabbing`
 
 export function TopologyPanel() {
   const { resolvedTheme, colorTheme } = useTheme()
@@ -131,10 +128,20 @@ export function TopologyPanel() {
   const [fullscreen, setFullscreen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const [fullDetailAsset, setFullDetailAsset] = useState<AsmServiceRecord | null>(null)
+  const [assetModalOpen, setAssetModalOpen] = useState(false)
 
-  const [zoom, setZoom] = useState(0.84)
-  const [pan, setPan] = useState({ x: 24, y: 36 })
+  useEffect(() => {
+    if (!assetModalOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAssetModalOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [assetModalOpen])
+
+  const [zoom, setZoom] = useState(0.82)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [isDragging, setIsDragging] = useState(false)
   const dragRef = useRef<{ active: boolean; startX: number; startY: number }>({
     active: false,
     startX: 0,
@@ -314,15 +321,59 @@ export function TopologyPanel() {
     return out
   }, [selectedNode, visibleEdges])
 
-  if (fullDetailAsset) {
-    return (
-      <AssetFullDetail
-        asset={fullDetailAsset}
-        onBack={() => setFullDetailAsset(null)}
-        onOpenScreenshot={() => {}}
-      />
-    )
-  }
+  const selectedSecurityScore = useMemo(() => {
+    if (!selectedNode) return 0
+    switch (selectedNode.risk) {
+      case "Critical":
+        return 42
+      case "High":
+        return 64
+      case "Medium":
+        return 78
+      case "Clean":
+      default:
+        return 94
+    }
+  }, [selectedNode])
+
+  const selectedInterfaces = useMemo(() => {
+    if (!selectedNode) return []
+    if (selectedNode.layer === "DOMAIN") return ["edge-dns-gw", "primary-mx-relay"]
+    if (selectedNode.layer === "SUBDOMAIN") return ["edge-tls-gw", "internal-mesh-01"]
+    if (selectedNode.layer === "WEB APPLICATION") return ["alb-ingress-01", "waf-proxy-edge"]
+    if (selectedNode.layer === "IP ADDRESS") return ["eth0-public", "wg-backbone-0"]
+    if (selectedNode.layer === "MAIL SERVER") return ["smtp-mx-01", "tls-relay-02"]
+    return ["ns-anycast-01"]
+  }, [selectedNode])
+
+  const selectedIpAddress = useMemo(() => {
+    if (!selectedNode) return "—"
+    if (selectedNode.layer === "IP ADDRESS") return selectedNode.label
+    if (selectedServiceMatch?.ip) return selectedServiceMatch.ip
+    const connectedIp = relationships.find((r) => r.node.layer === "IP ADDRESS")
+    if (connectedIp) return connectedIp.node.label
+    return "198.51.100.14"
+  }, [selectedNode, selectedServiceMatch, relationships])
+
+  const selectedIsUnresolved = useMemo(
+    () => selectedNode?.meta.toLowerCase().includes("no dns") ?? false,
+    [selectedNode]
+  )
+
+  const activeLayers = useMemo(() => {
+    const present = new Set(positionedNodes.map((n) => n.layer))
+    return LAYER_ORDER.filter((l) => present.has(l))
+  }, [positionedNodes])
+
+  const criticalCount = useMemo(
+    () => positionedNodes.filter((n) => n.risk === "Critical").length,
+    [positionedNodes]
+  )
+
+  const highCount = useMemo(
+    () => positionedNodes.filter((n) => n.risk === "High").length,
+    [positionedNodes]
+  )
 
   const canvasW = 1190
   const canvasH = 780
@@ -339,9 +390,17 @@ export function TopologyPanel() {
             Animated attack surface topology tracing live paths from root domains to exposed infrastructure
           </p>
         </div>
-        <span className="rounded-[4px] border border-border bg-card px-3 py-1 text-[11.5px] font-medium text-foreground">
-          {positionedNodes.length} Nodes · {visibleEdges.length} Links
-        </span>
+        <div className="flex items-center gap-2">
+          {criticalCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-red-500/45 bg-red-500/12 px-2.5 py-1 text-[11.5px] font-medium text-red-600 dark:text-red-400">
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-red-500" />
+              {criticalCount} Critical
+            </span>
+          )}
+          <span className="rounded-[4px] border border-border bg-card px-3 py-1 text-[11.5px] font-medium text-foreground">
+            {positionedNodes.length} Nodes · {visibleEdges.length} Links
+          </span>
+        </div>
       </div>
 
       <div
@@ -358,7 +417,15 @@ export function TopologyPanel() {
             backgroundImage:
               "radial-gradient(color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px)",
             backgroundSize: "18px 18px",
-            cursor: locked ? "default" : "grab",
+            cursor: locked
+              ? "default"
+              : isDark
+                ? isDragging
+                  ? "grabbing"
+                  : "grab"
+                : isDragging
+                  ? LIGHT_GRABBING_CURSOR
+                  : LIGHT_GRAB_CURSOR,
           }}
           onMouseDown={(e) => {
             if (locked) return
@@ -368,6 +435,7 @@ export function TopologyPanel() {
               startX: e.clientX - pan.x,
               startY: e.clientY - pan.y,
             }
+            setIsDragging(true)
           }}
           onMouseMove={(e) => {
             if (!dragRef.current.active || locked) return
@@ -378,9 +446,11 @@ export function TopologyPanel() {
           }}
           onMouseUp={() => {
             dragRef.current.active = false
+            setIsDragging(false)
           }}
           onMouseLeave={() => {
             dragRef.current.active = false
+            setIsDragging(false)
           }}
           onWheel={(e) => {
             if (locked) return
@@ -403,15 +473,17 @@ export function TopologyPanel() {
               />
             </div>
 
-            <select
+            <SelectDropdown
               value={domainFilter}
-              onChange={(e) => setDomainFilter(e.target.value)}
-              className="rounded-[6px] border border-border bg-popover/95 px-2.5 py-[6px] text-[12px] text-foreground backdrop-blur focus:border-primary focus:outline-none"
-            >
-              <option value="All">All domains</option>
-              <option value="acme-fin.com">acme-fin.com</option>
-              <option value="paybridge-eu.io">paybridge-eu.io</option>
-            </select>
+              onValueChange={setDomainFilter}
+              ariaLabel="Filter by domain"
+              className="bg-popover/95 backdrop-blur"
+              options={[
+                { value: "All", label: "All domains" },
+                { value: "acme-fin.com", label: "acme-fin.com" },
+                { value: "paybridge-eu.io", label: "paybridge-eu.io" },
+              ]}
+            />
           </div>
 
           {/* Top-Right Fullscreen Toggle */}
@@ -429,13 +501,17 @@ export function TopologyPanel() {
             )}
           </button>
 
-          {/* Transformed Graph Stage */}
+          {/* Transformed Graph Stage (always centered around canvas middle) */}
           <div
-            className="origin-top-left"
+            className="absolute top-1/2 left-1/2 origin-center"
             style={{
               width: `${canvasW}px`,
               height: `${canvasH}px`,
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              transform: `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px)) scale(${zoom})`,
+            }}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("[data-topo-ui='true']")) return
+              setSelectedId(null)
             }}
           >
             {/* Smooth Animated Curved Bezier Connections */}
@@ -476,23 +552,69 @@ export function TopologyPanel() {
                     strokeWidth="1.6"
                   />
                 </marker>
+                <marker
+                  id="topo-arrow-critical"
+                  viewBox="0 0 8 8"
+                  refX="6"
+                  refY="4"
+                  markerWidth="5.5"
+                  markerHeight="5.5"
+                  orient="auto"
+                >
+                  <path
+                    d="M 1 1 L 7 4 L 1 7"
+                    fill="none"
+                    stroke="#ef4444"
+                    strokeWidth="1.8"
+                  />
+                </marker>
               </defs>
               {visibleEdges.map(([fromId, toId], idx) => {
                 const a = nodeById.get(fromId)
                 const b = nodeById.get(toId)
                 if (!a || !b) return null
-                const x1 = a.px + 28
+                const x1 = a.px
                 const y1 = a.py
                 const x2 = b.px - 28
                 const y2 = b.py
-                const cx = (x1 + x2) / 2
+                const cx = (a.px + 25 + x2) / 2
+                const d = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`
                 const isActive =
                   activePath !== null && activePath.edges.has(`${fromId}->${toId}`)
+                const isCritical = a.risk === "Critical" || b.risk === "Critical"
                 const dimmed = activePath !== null && !isActive
+
+                if (isCritical) {
+                  return (
+                    <g key={`e-${idx}-${fromId}-${toId}`}>
+                      {/* Pulsing red glow underlay for immediate visibility */}
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth={isActive ? 6.5 : 5}
+                        strokeLinecap="round"
+                        opacity={dimmed ? 0.1 : isActive ? 0.45 : 0.32}
+                        className="animate-pulse"
+                      />
+                      {/* Animated dashed critical link */}
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth={isActive ? 2.8 : 2.2}
+                        opacity={dimmed ? 0.28 : 1}
+                        className="animate-vector-flow-fast"
+                        markerEnd="url(#topo-arrow-critical)"
+                      />
+                    </g>
+                  )
+                }
+
                 return (
                   <path
                     key={`e-${idx}-${fromId}-${toId}`}
-                    d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
+                    d={d}
                     fill="none"
                     stroke={
                       isActive
@@ -518,28 +640,49 @@ export function TopologyPanel() {
               })}
             </svg>
 
-            {/* Icon Nodes with Severity Rings & State Dots */}
+            {/* Icon Nodes with Opaque Unfilled Surface & High-Visibility Outer Rings */}
             {positionedNodes.map((node) => {
-              const color = getLayerColor(node.layer, isDark, isMono)
+              const layerColor = getLayerColor(node.layer, isDark)
               const isSelected = selectedId === node.id
               const isOnPath = activePath !== null && activePath.nodes.has(node.id)
               const isDimmed = activePath !== null && !isOnPath
               const hasCriticalRing = node.risk === "Critical"
               const hasHighRing = node.risk === "High"
-              const dotColor = getStateDotColor(node)
               const displayLabel = node.label.replace(/^https?:\/\//, "")
 
-              const ringClass = isSelected
-                ? "ring-2 ring-primary border-primary bg-primary/12 shadow-lg"
+              const ringColor = hasCriticalRing
+                ? "#ef4444"
+                : hasHighRing
+                  ? "#f59e0b"
+                  : isSelected
+                    ? "var(--primary)"
+                    : layerColor
+
+              // Solid opaque card background masks flowing lines behind nodes;
+              // no tint fill inside, high-visibility colored outer ring across ALL themes.
+              const ringStyle = {
+                backgroundColor: "var(--card)",
+                borderColor: ringColor,
+                borderWidth: hasCriticalRing || hasHighRing || isSelected ? "2.5px" : "2px",
+                boxShadow: isSelected
+                  ? `0 0 0 4px color-mix(in srgb, var(--primary) 30%, transparent), 0 0 0 1px ${ringColor}`
+                  : hasCriticalRing
+                    ? "0 0 0 3px rgba(239, 68, 68, 0.28)"
+                    : hasHighRing
+                      ? "0 0 0 2.5px rgba(245, 158, 11, 0.22)"
+                      : undefined,
+              }
+
+              // In shadcn/mono theme, keep icons neutral (uncolored) while outer rings carry the color
+              const iconColor = isMono
+                ? isDark
+                  ? "#F4F4F5"
+                  : "#09090B"
                 : hasCriticalRing
-                  ? isMono
-                    ? "border-foreground/70 ring-1 ring-foreground/30 bg-card"
-                    : "border-red-500/75 ring-1 ring-red-500/25 bg-red-500/[0.06]"
+                  ? "#ef4444"
                   : hasHighRing
-                    ? isMono
-                      ? "border-foreground/45 bg-card"
-                      : "border-amber-500/65 ring-1 ring-amber-500/20 bg-amber-500/[0.05]"
-                    : "border-transparent bg-transparent hover:border-border hover:bg-muted/40"
+                    ? "#f59e0b"
+                    : layerColor
 
               return (
                 <button
@@ -554,32 +697,28 @@ export function TopologyPanel() {
                     top: `${node.py}px`,
                     opacity: isDimmed ? 0.28 : 1,
                   }}
-                  className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 transition-opacity focus:outline-none"
+                  className="group absolute flex h-[50px] w-[50px] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity duration-150 focus:outline-none"
                 >
-                  {/* Circular Icon Badge + Severity Ring + Top-Right State Dot */}
+                  {/* Solid Opaque Unfilled Circle with High-Visibility Outer Ring */}
                   <span
-                    className={`relative flex h-[48px] w-[48px] items-center justify-center rounded-full border-[1.5px] transition-all duration-150 group-hover:scale-105 ${ringClass}`}
+                    style={ringStyle}
+                    className="relative flex h-[50px] w-[50px] items-center justify-center rounded-full border-solid transition-transform duration-150 group-hover:scale-110"
                   >
-                    <LayerIcon layer={node.layer} label={node.label} color={color} />
-                    <span
-                      title={
-                        node.meta.toLowerCase().includes("no dns")
-                          ? "Unresolved / Inactive"
-                          : node.risk === "High"
-                            ? "Warning"
-                            : "Online"
-                      }
-                      className="absolute top-[2px] right-[2px] h-[9px] w-[9px] rounded-full border-[1.5px] border-card"
-                      style={{ backgroundColor: dotColor }}
+                    <LayerIcon
+                      layer={node.layer}
+                      label={node.label}
+                      color={iconColor}
                     />
                   </span>
 
-                  {/* Concise Label Underneath */}
+                  {/* Concise Label Underneath (absolutely positioned so circle center stays exact) */}
                   <span
-                    className={`max-w-[144px] truncate rounded px-1 text-[11px] leading-tight transition-colors ${
+                    className={`pointer-events-none absolute top-full left-1/2 mt-1.5 max-w-[148px] -translate-x-1/2 truncate rounded px-1.5 py-0.5 text-[11px] leading-tight whitespace-nowrap transition-colors ${
                       isSelected
-                        ? "font-semibold text-foreground"
-                        : "font-medium text-foreground/85 group-hover:text-foreground"
+                        ? "bg-primary/12 font-semibold text-foreground"
+                        : hasCriticalRing && !isMono
+                          ? "font-semibold text-red-600 dark:text-red-400"
+                          : "font-medium text-foreground/85 group-hover:text-foreground"
                     }`}
                   >
                     {displayLabel}
@@ -617,8 +756,8 @@ export function TopologyPanel() {
               title="Reset view"
               aria-label="Reset view"
               onClick={() => {
-                setZoom(0.84)
-                setPan({ x: 24, y: 36 })
+                setZoom(0.82)
+                setPan({ x: 0, y: 0 })
               }}
               className="border-b border-border p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
@@ -641,119 +780,249 @@ export function TopologyPanel() {
             </button>
           </div>
 
-          {/* Bottom-Right Compact Legend */}
-          <div
-            data-topo-ui="true"
-            className="absolute right-3.5 bottom-3.5 z-20 hidden rounded-[8px] border border-border bg-popover/95 px-3 py-2 shadow-xs backdrop-blur sm:block"
-          >
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10.5px] text-muted-foreground">
-              {LAYER_ORDER.map((layer) => (
-                <div key={layer} className="flex items-center gap-1.5">
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: getLayerColor(layer, isDark, isMono) }}
-                  />
-                  <span className="whitespace-nowrap">{LAYER_LABEL[layer]}</span>
+          {/* Bottom-Right Compact Legend (only shows items currently in use) */}
+          {(activeLayers.length > 0 || criticalCount > 0 || highCount > 0) && (
+            <div
+              data-topo-ui="true"
+              className="absolute right-3.5 bottom-3.5 z-20 hidden rounded-[8px] border border-border bg-popover/95 px-3 py-2 shadow-xs backdrop-blur sm:block"
+            >
+              {activeLayers.length > 0 && (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10.5px] text-muted-foreground">
+                  {activeLayers.map((layer) => (
+                    <div key={layer} className="flex items-center gap-1.5">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-[2px]"
+                        style={{ backgroundColor: getLayerColor(layer, isDark) }}
+                      />
+                      <span className="whitespace-nowrap">{LAYER_LABEL[layer]}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
+              {(criticalCount > 0 || highCount > 0) && (
+                <div
+                  className={`flex items-center gap-3 text-[10.5px] text-muted-foreground ${
+                    activeLayers.length > 0 ? "mt-1.5 border-t border-border pt-1.5" : ""
+                  }`}
+                >
+                  {criticalCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 rounded-[3px] border-2"
+                        style={{
+                          borderColor: "#ef4444",
+                          backgroundColor: "rgba(239, 68, 68, 0.16)",
+                        }}
+                      />
+                      Critical ({criticalCount})
+                    </span>
+                  )}
+                  {highCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 rounded-[3px] border-2"
+                        style={{
+                          borderColor: "#f59e0b",
+                          backgroundColor: "rgba(245, 158, 11, 0.16)",
+                        }}
+                      />
+                      High ({highCount})
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            <div className="mt-1.5 flex items-center gap-3 border-t border-border pt-1.5 text-[10px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full border border-red-500 bg-red-500/20" />
-                Critical ring
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-                Online
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
-                Warn
-              </span>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Docked Right-Side Node Details Panel */}
         {selectedNode && (
           <aside
             aria-label={`Node details for ${selectedNode.label}`}
-            className="flex h-full w-[300px] shrink-0 flex-col border-l border-border bg-card text-foreground sm:w-[320px]"
+            className="flex h-full w-[310px] shrink-0 flex-col border-l border-border bg-card text-foreground sm:w-[330px]"
           >
-            <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 py-3.5">
-              <div className="min-w-0">
-                <div className="text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                  {selectedNode.layer}
+            {/* Header with Layer Icon Box + Title + Subtitle */}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-border bg-muted/40">
+                  <LayerIcon
+                    layer={selectedNode.layer}
+                    label={selectedNode.label}
+                    color={
+                      isMono
+                        ? isDark
+                          ? "#F4F4F5"
+                          : "#09090B"
+                        : getLayerColor(selectedNode.layer, isDark)
+                    }
+                  />
                 </div>
-                <div className="mt-0.5 truncate text-[14px] font-semibold text-foreground">
-                  {selectedNode.label}
+                <div className="min-w-0">
+                  <div className="truncate text-[14px] font-semibold text-foreground">
+                    {selectedNode.label}
+                  </div>
+                  <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                    {LAYER_LABEL[selectedNode.layer]}
+                  </div>
                 </div>
               </div>
               <button
                 type="button"
                 aria-label="Close node details"
-                onClick={() => setSelectedId(null)}
+                onClick={() => {
+                  setAssetModalOpen(false)
+                  setSelectedId(null)
+                }}
                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            {/* Scrollable Detail Sections */}
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-[12.5px]">
-              <div className="flex items-center gap-3">
-                <span className="text-muted-foreground">Last seen</span>
-                <span className="font-medium tabular-nums text-foreground">
-                  {selectedServiceMatch?.time ?? "Dec 11, 2026 04:15 AM"}
-                </span>
-              </div>
-
+              {/* ASSET INFORMATION */}
               <div>
-                <div className="text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                  DNS Records
+                <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Asset Information
                 </div>
-                <div className="mt-2 space-y-1.5">
-                  {selectedServiceMatch ? (
-                    <div className="flex items-center gap-4">
-                      <span className="w-8 font-mono text-[11px] font-semibold text-muted-foreground">
-                        {selectedServiceMatch.dnsType}
-                      </span>
-                      <span className="truncate font-medium tabular-nums text-foreground">
-                        {selectedServiceMatch.dnsValue}
+                <div className="space-y-2.5 rounded-[8px] border border-border bg-muted/20 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Criticality</span>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        selectedNode.risk === "Critical"
+                          ? "border-red-500/50 bg-red-500/15 text-red-600 dark:text-red-400"
+                          : selectedNode.risk === "High"
+                            ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                            : selectedNode.risk === "Medium"
+                              ? "border-yellow-500/50 bg-yellow-500/15 text-yellow-700 dark:text-yellow-400"
+                              : "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                      }`}
+                    >
+                      {selectedNode.risk === "Clean" ? "Low" : selectedNode.risk ?? "Low"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Status</span>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        selectedIsUnresolved
+                          ? "border-border bg-muted/60 text-muted-foreground"
+                          : "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                      }`}
+                    >
+                      {selectedIsUnresolved ? "Unresolved" : "Active"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Verification</span>
+                    <span className="font-semibold text-foreground">
+                      {selectedIsUnresolved ? "Pending" : "Verified"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="shrink-0 text-muted-foreground">Security Score</span>
+                    <div className="flex flex-1 items-center justify-end gap-2">
+                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${selectedSecurityScore}%`,
+                            backgroundColor:
+                              selectedSecurityScore < 50
+                                ? "#ef4444"
+                                : selectedSecurityScore < 75
+                                  ? "#f59e0b"
+                                  : "var(--primary)",
+                          }}
+                        />
+                      </div>
+                      <span className="w-6 text-right font-semibold tabular-nums text-foreground">
+                        {selectedSecurityScore}
                       </span>
                     </div>
-                  ) : (
-                    <div className="text-[12px] text-muted-foreground">
-                      {selectedNode.meta}
-                    </div>
-                  )}
+                  </div>
                 </div>
               </div>
 
+              {/* NETWORK INFORMATION */}
               <div>
-                <div className="text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                  Relationships
+                <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Network Information
                 </div>
-                <div className="mt-2 space-y-2">
+                <div className="rounded-[8px] border border-border bg-muted/20 p-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-2.5">
+                    <span className="text-muted-foreground">IP Address</span>
+                    <span className="font-mono text-[12px] font-medium tabular-nums text-foreground">
+                      {selectedIpAddress}
+                    </span>
+                  </div>
+                  <div className="border-t border-border pt-2.5">
+                    <div className="mb-1.5 text-[11.5px] text-muted-foreground">
+                      Network Interfaces
+                    </div>
+                    <div className="space-y-1 font-mono text-[11.5px] text-foreground">
+                      {selectedInterfaces.map((iface) => (
+                        <div key={iface}>{iface}</div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* RELATIONSHIPS */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    Relationships
+                  </span>
+                  <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+                    {relationships.length}
+                  </span>
+                </div>
+                <div className="space-y-2">
                   {relationships.length > 0 ? (
                     relationships.map((rel) => (
                       <button
                         key={rel.id}
                         type="button"
                         onClick={() => setSelectedId(rel.node.id)}
-                        className="flex w-full flex-col rounded-[8px] border border-border bg-muted/25 px-3 py-2.5 text-left transition-colors hover:border-primary/60 hover:bg-accent/50"
+                        className="flex w-full items-center justify-between gap-2.5 rounded-[8px] border border-border bg-muted/20 px-3 py-2.5 text-left transition-colors hover:border-primary/60 hover:bg-accent/50"
                       >
-                        <span className="text-[11px] text-muted-foreground">
-                          {rel.direction === "in"
-                            ? `← ${rel.relation} · ${LAYER_LABEL[rel.node.layer]}`
-                            : `${rel.relation} → · ${LAYER_LABEL[rel.node.layer]}`}
-                        </span>
-                        <span className="mt-0.5 truncate text-[12.5px] font-semibold text-foreground">
-                          {rel.node.label}
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="shrink-0">
+                            <LayerIcon
+                              layer={rel.node.layer}
+                              label={rel.node.label}
+                              color={
+                                isMono
+                                  ? isDark
+                                    ? "#E4E4E7"
+                                    : "#18181B"
+                                  : getLayerColor(rel.node.layer, isDark)
+                              }
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate text-[12.5px] font-semibold text-foreground">
+                              {rel.node.label}
+                            </div>
+                            <div className="truncate text-[11px] text-muted-foreground">
+                              {rel.relation}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-[11px] font-medium whitespace-nowrap text-primary">
+                          {rel.direction === "in" ? "← Inbound" : "Outbound →"}
                         </span>
                       </button>
                     ))
                   ) : (
-                    <div className="text-[12px] text-muted-foreground">
+                    <div className="rounded-[8px] border border-border bg-muted/20 px-3 py-2.5 text-[12px] text-muted-foreground">
                       No linked nodes in current filter.
                     </div>
                   )}
@@ -761,16 +1030,12 @@ export function TopologyPanel() {
               </div>
             </div>
 
+            {/* Footer Action */}
             <div className="flex shrink-0 items-center justify-end border-t border-border bg-card px-4 py-3">
               <button
                 type="button"
-                disabled={!selectedServiceMatch}
-                onClick={() => {
-                  if (selectedServiceMatch) {
-                    setFullDetailAsset(selectedServiceMatch)
-                  }
-                }}
-                className="inline-flex items-center justify-center rounded-[6px] bg-primary px-4 py-2 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                onClick={() => setAssetModalOpen(true)}
+                className="inline-flex items-center justify-center rounded-[6px] bg-primary px-4 py-2 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
                 Asset details
               </button>
@@ -778,6 +1043,163 @@ export function TopologyPanel() {
           </aside>
         )}
       </div>
+
+      {/* Asset Details Modal Dialog */}
+      {assetModalOpen && selectedNode && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[3px]"
+          onClick={() => setAssetModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Asset details for ${selectedNode.label}`}
+        >
+          <div
+            className="flex max-h-[82vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[10px] border border-border bg-card text-foreground shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Dialog Header */}
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
+              <div className="min-w-0">
+                <h2 className="truncate text-[16px] font-semibold text-foreground">
+                  {selectedNode.label}
+                </h2>
+                <div className="mt-0.5 text-[12px] text-muted-foreground">
+                  {LAYER_LABEL[selectedNode.layer]}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close dialog"
+                onClick={() => setAssetModalOpen(false)}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Dialog Scrollable Content */}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-[12.5px]">
+              {/* ADDRESSES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Addresses
+                </div>
+                <div className="font-medium text-foreground">
+                  {selectedNode.label}
+                </div>
+              </section>
+
+              {/* DETAILS */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Details
+                </div>
+                {selectedNode.meta ? (
+                  <div className="text-foreground/90">{selectedNode.meta}</div>
+                ) : (
+                  <div className="text-muted-foreground">No details recorded.</div>
+                )}
+              </section>
+
+              {/* OPEN SERVICES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Open Services
+                </div>
+                {selectedServiceMatch ? (
+                  <div className="flex flex-wrap items-center gap-2 text-foreground/90">
+                    <span className="rounded-[4px] border border-border bg-muted/50 px-2 py-0.5 font-mono text-[11.5px]">
+                      {selectedServiceMatch.port}/{selectedServiceMatch.protocol}
+                    </span>
+                    {selectedServiceMatch.title && (
+                      <span>{selectedServiceMatch.title}</span>
+                    )}
+                    {selectedServiceMatch.statusCode && (
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        HTTP {selectedServiceMatch.statusCode}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No open services recorded.</div>
+                )}
+              </section>
+
+              {/* DNS RECORDS */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  DNS Records
+                </div>
+                {selectedServiceMatch ? (
+                  <div className="flex items-center gap-4">
+                    <span className="w-10 font-mono text-[11.5px] font-semibold text-muted-foreground">
+                      {selectedServiceMatch.dnsType}
+                    </span>
+                    <span className="font-mono font-medium tabular-nums text-foreground">
+                      {selectedServiceMatch.dnsValue}
+                    </span>
+                  </div>
+                ) : selectedIpAddress && selectedIpAddress !== "—" ? (
+                  <div className="flex items-center gap-4">
+                    <span className="w-10 font-mono text-[11.5px] font-semibold text-muted-foreground">
+                      A
+                    </span>
+                    <span className="font-mono font-medium tabular-nums text-foreground">
+                      {selectedIpAddress}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No DNS records recorded.</div>
+                )}
+              </section>
+
+              {/* CERTIFICATES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Certificates
+                </div>
+                {selectedServiceMatch?.certificate ? (
+                  <div className="space-y-1 text-foreground/90">
+                    <div className="font-medium">
+                      {selectedServiceMatch.certificate.issuer}
+                    </div>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {selectedServiceMatch.certificate.daysLeft <= 0
+                        ? "Expired"
+                        : `Expires in ${selectedServiceMatch.certificate.daysLeft}d`}{" "}
+                      · {selectedServiceMatch.certificate.tlsVersion}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No certificates recorded.</div>
+                )}
+              </section>
+
+              {/* TECHNOLOGIES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Technologies
+                </div>
+                {selectedServiceMatch && selectedServiceMatch.technologies.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedServiceMatch.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-[11.5px] text-foreground"
+                      >
+                        <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tech}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No technologies recorded.</div>
+                )}
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

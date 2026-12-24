@@ -1580,6 +1580,177 @@ export const ASM_CHANGES: AsmChangeEvent[] = [
     severity: "Info",
     target: "acme-fin.com",
   },
+  {
+    id: "CHG-756",
+    timestamp: "13 Dec 2026 · 08:45",
+    changeType: "Added",
+    asset: "acme-fin.com",
+    detail: "Root domain baseline indexed with MX, TXT, NS, and A records",
+    severity: "Info",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-754",
+    timestamp: "12 Dec 2026 · 23:19",
+    changeType: "Added",
+    asset: "www.acme-fin.com",
+    detail: "Public host discovered behind Cloudflare edge proxy",
+    severity: "Low",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-751",
+    timestamp: "12 Dec 2026 · 20:07",
+    changeType: "Added",
+    asset: "ciso.acme-fin.com",
+    detail: "New subdomain resolving to 106.51.153.42 discovered via certificate logs",
+    severity: "Low",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-748",
+    timestamp: "12 Dec 2026 · 18:32",
+    changeType: "Cert Alert",
+    asset: "106.51.154.132",
+    detail: "New certificate issued by Let's Encrypt (CN=acme-fin.com) detected on port 443",
+    severity: "Medium",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-745",
+    timestamp: "12 Dec 2026 · 16:14",
+    changeType: "Cert Alert",
+    asset: "16.4.138.59",
+    detail: "New certificate issued by Let's Encrypt (CN=api.acme-fin.com) detected on port 443",
+    severity: "Medium",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-742",
+    timestamp: "12 Dec 2026 · 14:58",
+    changeType: "Cert Alert",
+    asset: "106.51.153.42",
+    detail: "New certificate rotation detected on ingress gateway listener",
+    severity: "Medium",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-739",
+    timestamp: "12 Dec 2026 · 12:40",
+    changeType: "Added",
+    asset: "https://www.acme-fin.com",
+    detail: "Web application fingerprinted running Nginx with HSTS enabled",
+    severity: "Low",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-736",
+    timestamp: "12 Dec 2026 · 11:22",
+    changeType: "Added",
+    asset: "https://api-v1.acme-fin.com",
+    detail: "Public Swagger UI documentation discovered on Kong Gateway",
+    severity: "High",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-733",
+    timestamp: "12 Dec 2026 · 09:50",
+    changeType: "Added",
+    asset: "https://grc.acme-fin.com",
+    detail: "GRC compliance portal discovered responding with HTTP 200",
+    severity: "Medium",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-730",
+    timestamp: "11 Dec 2026 · 22:15",
+    changeType: "Modified",
+    asset: "34.231.19.77",
+    detail: "New port 8443/tcp opened on AWS us-east-1 API ingress node",
+    severity: "High",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-727",
+    timestamp: "11 Dec 2026 · 19:43",
+    changeType: "Exposure Opened",
+    asset: "https://dev-portal.paybridge-eu.io",
+    detail: "Accessible /.env and /.git/config artifacts detected during crawl",
+    severity: "Critical",
+    target: "paybridge-eu.io",
+  },
+  {
+    id: "CHG-724",
+    timestamp: "11 Dec 2026 · 17:08",
+    changeType: "Modified",
+    asset: "paybridge-eu.io",
+    detail: "DNS TXT record updated with new SPF include directive",
+    severity: "Low",
+    target: "paybridge-eu.io",
+  },
+  {
+    id: "CHG-721",
+    timestamp: "11 Dec 2026 · 14:27",
+    changeType: "Added",
+    asset: "https://app1.acme-fin.com",
+    detail: "Web application endpoint probed with OpenResty and React stack",
+    severity: "Low",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-718",
+    timestamp: "11 Dec 2026 · 11:12",
+    changeType: "Modified",
+    asset: "20.112.44.108",
+    detail: "Port 8080/tcp service banner changed to Jetty 10.0.18",
+    severity: "High",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-715",
+    timestamp: "11 Dec 2026 · 08:36",
+    changeType: "Added",
+    asset: "https://mta.acme-fin.com",
+    detail: "Mail transfer admin console discovered behind TLS 1.2 endpoint",
+    severity: "Medium",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-712",
+    timestamp: "10 Dec 2026 · 21:05",
+    changeType: "Modified",
+    asset: "mx01.acme-fin.com",
+    detail: "DMARC enforcement policy transitioned from p=none to p=quarantine",
+    severity: "Info",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-709",
+    timestamp: "10 Dec 2026 · 16:48",
+    changeType: "Added",
+    asset: "https://auth.acme-fin.com",
+    detail: "Okta SSO login portal detected with valid TLS certificate",
+    severity: "Low",
+    target: "acme-fin.com",
+  },
+  {
+    id: "CHG-706",
+    timestamp: "10 Dec 2026 · 12:19",
+    changeType: "Added",
+    asset: "54.212.88.41",
+    detail: "AWS eu-west-1 host discovered exposing SSH (22/tcp) and PostgreSQL (5432/tcp)",
+    severity: "Critical",
+    target: "paybridge-eu.io",
+  },
+  {
+    id: "CHG-703",
+    timestamp: "10 Dec 2026 · 09:04",
+    changeType: "Decommissioned",
+    asset: "legacy-vpn.paybridge-eu.io",
+    detail: "Previously exposed OpenVPN gateway no longer responds on port 1194/udp",
+    severity: "Info",
+    target: "paybridge-eu.io",
+  },
 ]
 
 export interface AsmReportItem {
@@ -1786,22 +1957,421 @@ export const ASM_SCANS: AsmScanRun[] = [
 
 export interface AsmJobRecord {
   jobId: string
-  engine: string
-  targetShard: string
-  worker: string
-  latency: string
-  retries: number
-  state: "Processing" | "Succeeded" | "Retrying"
+  target: string
+  step: string
+  tool: string
+  run: string
+  status: "Completed" | "Running" | "Queued" | "Failed" | "Retrying"
+  started: string
+  duration: string
 }
 
 export const ASM_JOBS: AsmJobRecord[] = [
-  { jobId: "job-94a18c", engine: "Port & Banner Fingerprinter", targetShard: "198.51.100.0/24", worker: "eu-west-wk-04", latency: "312 ms", retries: 0, state: "Processing" },
-  { jobId: "job-94a17f", engine: "Headless Web Crawler", targetShard: "api-v1.acme-fin.com", worker: "us-east-wk-11", latency: "684 ms", retries: 0, state: "Processing" },
-  { jobId: "job-94a16e", engine: "Multi-Cloud Hunter", targetShard: "s3://acme-fin-*", worker: "us-east-wk-02", latency: "145 ms", retries: 0, state: "Succeeded" },
-  { jobId: "job-94a15d", engine: "DNS Enumerator", targetShard: "*.paybridge-eu.io", worker: "eu-west-wk-01", latency: "92 ms", retries: 0, state: "Succeeded" },
-  { jobId: "job-94a14b", engine: "Secret Scanner", targetShard: "dev-portal.paybridge-eu.io", worker: "eu-west-wk-07", latency: "1,120 ms", retries: 1, state: "Retrying" },
-  { jobId: "job-94a12a", engine: "Threat Intel Correlator", targetShard: "CVE-2024-3400", worker: "ti-stream-01", latency: "18 ms", retries: 0, state: "Succeeded" },
+  { jobId: "job-94a18c", target: "acme-fin.com", step: "Subdomain Enum", tool: "subfinder", run: "RUN-1042", status: "Completed", started: "2026-12-24 10:12:04", duration: "1m 18s" },
+  { jobId: "job-94a18b", target: "acme-fin.com", step: "DNS Resolution", tool: "dnsx", run: "RUN-1042", status: "Completed", started: "2026-12-24 10:13:24", duration: "42s" },
+  { jobId: "job-94a18a", target: "198.51.100.0/24", step: "Port Scan", tool: "naabu", run: "RUN-1042", status: "Running", started: "2026-12-24 10:14:08", duration: "2m 05s" },
+  { jobId: "job-94a17f", target: "api-v1.acme-fin.com", step: "HTTP Probe", tool: "httpx", run: "RUN-1041", status: "Completed", started: "2026-12-24 09:58:12", duration: "36s" },
+  { jobId: "job-94a17e", target: "api-v1.acme-fin.com", step: "Web Crawl", tool: "katana", run: "RUN-1041", status: "Running", started: "2026-12-24 09:59:02", duration: "3m 41s" },
+  { jobId: "job-94a16e", target: "paybridge-eu.io", step: "Vuln Scan", tool: "nuclei", run: "RUN-1040", status: "Completed", started: "2026-12-24 09:40:19", duration: "6m 14s" },
+  { jobId: "job-94a15d", target: "paybridge-eu.io", step: "TLS Analysis", tool: "tlsx", run: "RUN-1040", status: "Completed", started: "2026-12-24 09:46:35", duration: "28s" },
+  { jobId: "job-94a14b", target: "dev-portal.paybridge-eu.io", step: "Secret Scan", tool: "trufflehog", run: "RUN-1039", status: "Retrying", started: "2026-12-24 09:22:11", duration: "1m 52s" },
+  { jobId: "job-94a13c", target: "s3://acme-fin-*", step: "Cloud Audit", tool: "cloudlist", run: "RUN-1039", status: "Failed", started: "2026-12-24 09:15:47", duration: "54s" },
+  { jobId: "job-94a12a", target: "auth.acme-fin.com", step: "URL Archive", tool: "gau", run: "RUN-1038", status: "Completed", started: "2026-12-24 08:50:03", duration: "1m 09s" },
+  { jobId: "job-94a119", target: "cdn.paybridge-eu.io", step: "Tech Fingerprint", tool: "httpx", run: "RUN-1043", status: "Queued", started: "—", duration: "—" },
+  { jobId: "job-94a108", target: "203.0.113.0/24", step: "ASN Discovery", tool: "asnmap", run: "RUN-1043", status: "Queued", started: "—", duration: "—" },
 ]
+
+export type WorkflowStepStatus =
+  | "Succeeded"
+  | "Partly succeeded"
+  | "Skipped"
+  | "Failed"
+  | "Running"
+
+export interface JobWorkflowStep {
+  id: string
+  order: string
+  title: string
+  tools: string
+  status: WorkflowStepStatus
+  jobCount: number
+}
+
+export interface JobWorkflowStepLog {
+  id: string
+  stepId: string
+  stepTitle: string
+  target: string
+  targetCountLabel: string
+  tool: string
+  status: WorkflowStepStatus
+  statusNote?: string
+  started: string
+  duration: string
+}
+
+export interface JobWorkflowRun {
+  runId: string
+  title: string
+  status: WorkflowStepStatus
+  startedAt: string
+  startedBy: string
+  rootTarget: string
+  steps: JobWorkflowStep[]
+  logs: JobWorkflowStepLog[]
+}
+
+const WORKFLOW_STEP_DEFS: Array<{
+  id: string
+  order: string
+  title: string
+  tools: string
+  status: WorkflowStepStatus
+  jobCount: number
+  logs: Array<{
+    tool: string
+    targetVariant: "root" | "subs" | "www" | "ips" | "urls" | "https"
+    targetCountLabel: string
+    status: WorkflowStepStatus
+    statusNote?: string
+    started: string
+    duration: string
+  }>
+}> = [
+  {
+    id: "subdomain-discovery",
+    order: "01",
+    title: "Subdomain discovery",
+    tools: "chaos, subfinder",
+    status: "Succeeded",
+    jobCount: 2,
+    logs: [
+      { tool: "chaos", targetVariant: "root", targetCountLabel: "1 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:12 AM", duration: "4s" },
+      { tool: "subfinder", targetVariant: "root", targetCountLabel: "1 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:12 AM", duration: "33s" },
+    ],
+  },
+  {
+    id: "certificate-log-names",
+    order: "02",
+    title: "Certificate log names",
+    tools: "asm-ct-read",
+    status: "Skipped",
+    jobCount: 1,
+    logs: [
+      { tool: "asm-ct-read", targetVariant: "root", targetCountLabel: "1 target(s)", status: "Skipped", statusNote: "No worker can run this step", started: "Dec 24, 2026 10:13 AM", duration: "1m 10s" },
+    ],
+  },
+  {
+    id: "subdomain-dictionary",
+    order: "03",
+    title: "Subdomain dictionary",
+    tools: "puredns",
+    status: "Failed",
+    jobCount: 1,
+    logs: [
+      { tool: "puredns", targetVariant: "root", targetCountLabel: "1 target(s)", status: "Failed", statusNote: "The program exited with code 1.", started: "Dec 24, 2026 10:14 AM", duration: "2s" },
+    ],
+  },
+  {
+    id: "name-variations",
+    order: "04",
+    title: "Name variations",
+    tools: "alterx, dnsx",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "alterx, dnsx", targetVariant: "subs", targetCountLabel: "32 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:14 AM", duration: "10m 58s" },
+    ],
+  },
+  {
+    id: "archived-web-addresses",
+    order: "05",
+    title: "Archived web addresses",
+    tools: "urlfinder",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "urlfinder", targetVariant: "root", targetCountLabel: "1 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:25 AM", duration: "28s" },
+    ],
+  },
+  {
+    id: "public-web-scans",
+    order: "06",
+    title: "Public web scans",
+    tools: "asm-urlscan",
+    status: "Skipped",
+    jobCount: 1,
+    logs: [
+      { tool: "asm-urlscan", targetVariant: "root", targetCountLabel: "Takes: root domains · Ended without targets", status: "Skipped", statusNote: "Needs a third-party key that is not set: urlscan.io API key.", started: "—", duration: "—" },
+    ],
+  },
+  {
+    id: "dns-resolution",
+    order: "07",
+    title: "DNS resolution",
+    tools: "dnsx",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "dnsx", targetVariant: "subs", targetCountLabel: "32 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:26 AM", duration: "5s" },
+    ],
+  },
+  {
+    id: "takeover-checks",
+    order: "08",
+    title: "Takeover checks",
+    tools: "nuclei",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "nuclei", targetVariant: "www", targetCountLabel: "1 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:26 AM", duration: "4s" },
+    ],
+  },
+  {
+    id: "zone-transfer-check",
+    order: "09",
+    title: "Zone transfer check",
+    tools: "dnsx",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "dnsx", targetVariant: "root", targetCountLabel: "1 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:26 AM", duration: "4s" },
+    ],
+  },
+  {
+    id: "email-security",
+    order: "10",
+    title: "Email security",
+    tools: "checkdmarc",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "checkdmarc", targetVariant: "root", targetCountLabel: "1 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:26 AM", duration: "18s" },
+    ],
+  },
+  {
+    id: "cdn-cloud-detection",
+    order: "11",
+    title: "CDN and cloud detection",
+    tools: "cdncheck",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "cdncheck", targetVariant: "ips", targetCountLabel: "4 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:27 AM", duration: "2s" },
+    ],
+  },
+  {
+    id: "reverse-dns",
+    order: "12",
+    title: "Reverse DNS",
+    tools: "dnsx",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "dnsx", targetVariant: "ips", targetCountLabel: "4 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:27 AM", duration: "4s" },
+    ],
+  },
+  {
+    id: "port-discovery",
+    order: "13",
+    title: "Port discovery",
+    tools: "naabu, nmap",
+    status: "Skipped",
+    jobCount: 2,
+    logs: [
+      { tool: "naabu", targetVariant: "root", targetCountLabel: "Takes: addresses, ranges and hosts · Ended without targets", status: "Skipped", statusNote: "Nothing among the selected targets for this stage", started: "—", duration: "—" },
+      { tool: "nmap", targetVariant: "root", targetCountLabel: "Takes: addresses, ranges and hosts · Ended without targets", status: "Skipped", statusNote: "Nothing among the selected targets for this stage", started: "—", duration: "—" },
+    ],
+  },
+  {
+    id: "service-identification",
+    order: "14",
+    title: "Service identification",
+    tools: "fingerprintx",
+    status: "Skipped",
+    jobCount: 1,
+    logs: [
+      { tool: "fingerprintx", targetVariant: "root", targetCountLabel: "Takes: open ports found · Ended without targets", status: "Skipped", statusNote: "Nothing among the selected targets for this stage", started: "—", duration: "—" },
+    ],
+  },
+  {
+    id: "passive-port-data",
+    order: "15",
+    title: "Passive port data",
+    tools: "asm-smap, uncover",
+    status: "Partly succeeded",
+    jobCount: 2,
+    logs: [
+      { tool: "asm-smap", targetVariant: "ips", targetCountLabel: "4 target(s)", status: "Skipped", statusNote: "No worker can run this step", started: "Dec 24, 2026 10:27 AM", duration: "1m 10s" },
+      { tool: "uncover", targetVariant: "ips", targetCountLabel: "4 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:28 AM", duration: "7s" },
+    ],
+  },
+  {
+    id: "web-discovery",
+    order: "16",
+    title: "Web discovery",
+    tools: "httpx",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "httpx", targetVariant: "subs", targetCountLabel: "32 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:28 AM", duration: "15s" },
+    ],
+  },
+  {
+    id: "tls-certificates",
+    order: "17",
+    title: "TLS certificates",
+    tools: "tlsx",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "tlsx", targetVariant: "subs", targetCountLabel: "32 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:29 AM", duration: "1m 07s" },
+    ],
+  },
+  {
+    id: "screenshots",
+    order: "18",
+    title: "Screenshots",
+    tools: "httpx",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "httpx", targetVariant: "urls", targetCountLabel: "9 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:30 AM", duration: "57s" },
+    ],
+  },
+  {
+    id: "web-crawl",
+    order: "19",
+    title: "Web crawl",
+    tools: "katana",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "katana", targetVariant: "urls", targetCountLabel: "9 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:31 AM", duration: "1m 12s" },
+    ],
+  },
+  {
+    id: "iis-short-names",
+    order: "20",
+    title: "IIS short names",
+    tools: "asm-shortscan",
+    status: "Skipped",
+    jobCount: 1,
+    logs: [
+      { tool: "asm-shortscan", targetVariant: "root", targetCountLabel: "Takes: iis web applications · Ended without targets", status: "Skipped", statusNote: "Nothing among the selected targets for this stage", started: "—", duration: "—" },
+    ],
+  },
+  {
+    id: "scripts-and-secrets",
+    order: "21",
+    title: "Scripts and secrets",
+    tools: "asm-js",
+    status: "Skipped",
+    jobCount: 1,
+    logs: [
+      { tool: "asm-js", targetVariant: "urls", targetCountLabel: "9 target(s)", status: "Skipped", statusNote: "No worker can run this step", started: "Dec 24, 2026 10:32 AM", duration: "1m 10s" },
+    ],
+  },
+  {
+    id: "documents-and-files",
+    order: "22",
+    title: "Documents and files",
+    tools: "asm-docs",
+    status: "Skipped",
+    jobCount: 1,
+    logs: [
+      { tool: "asm-docs", targetVariant: "https", targetCountLabel: "6 target(s)", status: "Skipped", statusNote: "No worker can run this step", started: "Dec 24, 2026 10:33 AM", duration: "1m 10s" },
+    ],
+  },
+  {
+    id: "exposure-checks",
+    order: "23",
+    title: "Exposure checks",
+    tools: "nuclei",
+    status: "Succeeded",
+    jobCount: 1,
+    logs: [
+      { tool: "nuclei", targetVariant: "urls", targetCountLabel: "9 target(s)", status: "Succeeded", started: "Dec 24, 2026 10:34 AM", duration: "2m 18s" },
+    ],
+  },
+  {
+    id: "network-service-checks",
+    order: "24",
+    title: "Network service checks",
+    tools: "nuclei",
+    status: "Skipped",
+    jobCount: 1,
+    logs: [
+      { tool: "nuclei", targetVariant: "ips", targetCountLabel: "4 target(s)", status: "Skipped", statusNote: "Nothing among the selected targets for this stage", started: "—", duration: "—" },
+    ],
+  },
+]
+
+function extractRootDomain(target: string): string {
+  const cleaned = target.replace(/^https?:\/\//, "").replace(/^s3:\/\//, "").replace(/\*$/, "")
+  if (/^\d+\.\d+\.\d+\.\d+/.test(cleaned)) return cleaned
+  const parts = cleaned.split(".").filter(Boolean)
+  if (parts.length >= 2) return `${parts[parts.length - 2]}.${parts[parts.length - 1]}`
+  return cleaned || "acme-fin.com"
+}
+
+export function buildJobWorkflowRun(job: AsmJobRecord): JobWorkflowRun {
+  const root = extractRootDomain(job.target)
+  const isIp = /^\d+\.\d+\.\d+\.\d+/.test(root)
+  const domain = isIp ? "acme-fin.com" : root
+
+  const targetByVariant = (variant: "root" | "subs" | "www" | "ips" | "urls" | "https") => {
+    switch (variant) {
+      case "root":
+        return root
+      case "subs":
+        return `app.${domain}, app1.${domain}, app2.${domain} +29`
+      case "www":
+        return `www.${domain}`
+      case "ips":
+        return "198.51.100.42, 198.51.100.132, 18.4.138.59 +1"
+      case "urls":
+        return `http://app2.${domain}, https://app1.${domain}, https://cis...`
+      case "https":
+        return `https://www.${domain}, https://${domain}, https://test.w...`
+    }
+  }
+
+  const steps: JobWorkflowStep[] = WORKFLOW_STEP_DEFS.map((def) => ({
+    id: def.id,
+    order: def.order,
+    title: def.title,
+    tools: def.tools,
+    status: def.status,
+    jobCount: def.jobCount,
+  }))
+
+  const logs: JobWorkflowStepLog[] = WORKFLOW_STEP_DEFS.flatMap((def) =>
+    def.logs.map((l, idx) => ({
+      id: `${job.run}-${def.id}-${idx}`,
+      stepId: def.id,
+      stepTitle: def.title,
+      target: targetByVariant(l.targetVariant),
+      targetCountLabel: l.targetCountLabel,
+      tool: l.tool,
+      status: l.status,
+      statusNote: l.statusNote,
+      started: l.started,
+      duration: l.duration,
+    }))
+  )
+
+  return {
+    runId: job.run,
+    title: `Full scan: ${root} 2026-12-24`,
+    status: "Partly succeeded",
+    startedAt: "Dec 24, 2026 10:12 AM",
+    startedBy: "Admin User",
+    rootTarget: root,
+    steps,
+    logs,
+  }
+}
 
 export interface AsmIntegration {
   id: string

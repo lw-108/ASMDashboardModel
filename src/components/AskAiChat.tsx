@@ -43,6 +43,7 @@ import {
 
 import { ASM_SERVICES } from "@/data/asmData"
 import { SidebarCollapseIcon } from "@/components/icons"
+import { TechIcon } from "@/components/TechIcon"
 import { Slash } from "@/components/slash"
 import {
   ChatContainerContent,
@@ -227,9 +228,7 @@ function FileTypeIcon({ kind, className = "h-3.5 w-3.5" }: { kind: AttachmentKin
 }
 
 function TechIconBadge({ name }: { name: string }) {
-  const match = TECH_CATALOG.find((t) => t.name.toLowerCase() === name.toLowerCase())
-  const Icon = match?.Icon ?? Layers
-  return <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+  return <TechIcon name={name} className="h-3.5 w-3.5 shrink-0" />
 }
 
 function generateAssistantReply(

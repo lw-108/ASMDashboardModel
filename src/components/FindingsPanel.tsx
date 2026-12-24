@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Download, Search } from "lucide-react"
+import { FileSpreadsheet, FileText, Search } from "lucide-react"
 import {
   ASM_FINDINGS,
   type AsmFinding,
@@ -9,6 +9,7 @@ import {
 } from "@/data/asmData"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
 import { UnifiedCascadeFilter, type ActiveFilterMap, type FilterNode } from "@/components/UnifiedCascadeFilter"
+import { SelectDropdown } from "@/components/ui/select-dropdown"
 
 interface FindingsFilterState {
   verification: FindingVerification | "All" | null
@@ -25,6 +26,15 @@ const DEFAULT_FINDINGS_FILTERS: FindingsFilterState = {
   category: null,
   severity: null,
   openState: "Open",
+  sortBy: "Newest",
+}
+
+const CLEARED_FINDINGS_FILTERS: FindingsFilterState = {
+  verification: null,
+  target: null,
+  category: null,
+  severity: null,
+  openState: null,
   sortBy: "Newest",
 }
 
@@ -73,10 +83,10 @@ export function FindingsPanel() {
   const [search, setSearch] = useState("")
   const [fState, setFState] = useState<FindingsFilterState>(DEFAULT_FINDINGS_FILTERS)
 
-  const confirmedOpen = useMemo(
-    () => findings.filter((f) => f.verification === "Confirmed" && f.status !== "Solved"),
-    [findings]
-  )
+  // const confirmedOpen = useMemo(
+  //   () => findings.filter((f) => f.verification === "Confirmed" && f.status !== "Solved"),
+  //   [findings]
+  // )
 
   const leftOutCounts = useMemo(
     () => ({
@@ -88,12 +98,12 @@ export function FindingsPanel() {
   )
 
   const summaryCards: Array<{ label: string; count: number; sev: Severity | null }> = [
-    { label: "All findings", count: confirmedOpen.length, sev: null },
-    { label: "Critical", count: confirmedOpen.filter((f) => f.severity === "Critical").length, sev: "Critical" },
-    { label: "High", count: confirmedOpen.filter((f) => f.severity === "High").length, sev: "High" },
-    { label: "Medium", count: confirmedOpen.filter((f) => f.severity === "Medium").length, sev: "Medium" },
-    { label: "Low", count: confirmedOpen.filter((f) => f.severity === "Low").length, sev: "Low" },
-    { label: "Info", count: confirmedOpen.filter((f) => f.severity === "Info").length, sev: "Info" },
+    { label: "All findings", count: findings.length, sev: null },
+    { label: "Critical", count: findings.filter((f) => f.severity === "Critical").length, sev: "Critical" },
+    { label: "High", count: findings.filter((f) => f.severity === "High").length, sev: "High" },
+    { label: "Medium", count: findings.filter((f) => f.severity === "Medium").length, sev: "Medium" },
+    { label: "Low", count: findings.filter((f) => f.severity === "Low").length, sev: "Low" },
+    { label: "Info", count: findings.filter((f) => f.severity === "Info").length, sev: "Info" },
   ]
 
   const filterTree = useMemo<FilterNode[]>(() => {
@@ -319,44 +329,48 @@ export function FindingsPanel() {
       key: "verification",
       header: "Verification",
       render: (f) => (
-        <select
+        <SelectDropdown
           value={f.verification}
-          onChange={(e) =>
+          size="sm"
+          ariaLabel="Verification status"
+          onValueChange={(val) =>
             setFindings((prev) =>
               prev.map((x) =>
-                x.id === f.id ? { ...x, verification: e.target.value as FindingVerification } : x
+                x.id === f.id ? { ...x, verification: val as FindingVerification } : x
               )
             )
           }
-          className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] px-2 py-1 text-[11.5px] text-[#DCE2EE] focus:outline-none"
-        >
-          <option value="Confirmed">Confirmed</option>
-          <option value="Waiting for verification">Waiting</option>
-          <option value="Needing review">Needing review</option>
-          <option value="False positive">False positive</option>
-        </select>
+          options={[
+            { value: "Confirmed", label: "Confirmed" },
+            { value: "Waiting for verification", label: "Waiting" },
+            { value: "Needing review", label: "Needing review" },
+            { value: "False positive", label: "False positive" },
+          ]}
+        />
       ),
     },
     {
       key: "status",
       header: "Status",
       render: (f) => (
-        <select
+        <SelectDropdown
           value={f.status}
-          onChange={(e) =>
+          size="sm"
+          ariaLabel="Finding status"
+          onValueChange={(val) =>
             setFindings((prev) =>
               prev.map((x) =>
-                x.id === f.id ? { ...x, status: e.target.value as FindingStatus } : x
+                x.id === f.id ? { ...x, status: val as FindingStatus } : x
               )
             )
           }
-          className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] px-2 py-1 text-[11.5px] text-[#DCE2EE] focus:outline-none"
-        >
-          <option value="Detected">Detected</option>
-          <option value="Under review">Under review</option>
-          <option value="Solved">Solved</option>
-          <option value="False positive">False positive</option>
-        </select>
+          options={[
+            { value: "Detected", label: "Detected" },
+            { value: "Under review", label: "Under review" },
+            { value: "Solved", label: "Solved" },
+            { value: "False positive", label: "False positive" },
+          ]}
+        />
       ),
     },
     {
@@ -372,31 +386,11 @@ export function FindingsPanel() {
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Pinned Top Bar & Severity Cards */}
       <div className="shrink-0 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-[22px] font-medium tracking-[-0.015em] text-[#F4F6FA]">Findings</h1>
-            <p className="mt-0.5 text-[12px] text-[#98A0B2]">
-              Vulnerabilities, misconfigurations, takeover risks, email security and certificate problems on external assets.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => downloadCsv(filtered, "csv")}
-              className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/[0.08] bg-[#212735] px-3 py-1.5 text-[12px] font-medium text-[#D1D7E4] hover:border-[#85A5C8] hover:text-white"
-            >
-              <Download className="h-[13px] w-[13px]" />
-              CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => downloadCsv(filtered, "xls")}
-              className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/[0.08] bg-[#212735] px-3 py-1.5 text-[12px] font-medium text-[#D1D7E4] hover:border-[#85A5C8] hover:text-white"
-            >
-              <Download className="h-[13px] w-[13px]" />
-              XLSX
-            </button>
-          </div>
+        <div>
+          <h1 className="text-[22px] font-medium tracking-[-0.015em] text-[#F4F6FA]">Findings</h1>
+          <p className="mt-0.5 text-[12px] text-[#98A0B2]">
+            Vulnerabilities, misconfigurations, takeover risks, email security and certificate problems on external assets.
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
@@ -426,15 +420,15 @@ export function FindingsPanel() {
           })}
         </div>
 
-        {/* Search + Unified Cascading Filter */}
+        {/* Search + Unified Cascading Filter + Right-Aligned Primary Exports */}
         <div className="relative flex flex-wrap items-center gap-2.5">
           <div className="relative min-w-[220px] sm:w-[260px]">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-[#7B8498]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search findings..."
-              className="w-full rounded-[5px] border border-white/[0.08] bg-[#212735] py-[6px] pr-3 pl-8 text-[12.5px] text-[#F2F5FA] placeholder-[#7B8498] focus:border-[#5B7CFA] focus:outline-none"
+              className="w-full rounded-[5px] border border-border bg-card py-[6px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -442,7 +436,7 @@ export function FindingsPanel() {
             tree={filterTree}
             filters={mappedCascadeFilters}
             onSelectLeaf={handleCascadeSelect}
-            onReset={() => setFState(DEFAULT_FINDINGS_FILTERS)}
+            onReset={() => setFState(CLEARED_FINDINGS_FILTERS)}
             chipLabels={{
               dataSource: "Verification",
               statusCode: "State",
@@ -451,15 +445,34 @@ export function FindingsPanel() {
               risk: "Severity",
             }}
           />
+
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadCsv(filtered, "csv")}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[12px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadCsv(filtered, "xls")}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[12px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              XLSX
+            </button>
+          </div>
         </div>
 
-        {/* Verification Scope Banner */}
-        <div className="rounded-[6px] border border-[#35394A] bg-[#282B3A] px-3.5 py-2 text-[12px] text-[#C4C9D6]">
+        {/* Verification Scope Banner (minimal thin primary outline, theme-adaptable) */}
+        <div className="rounded-md border border-primary/40 bg-white/10 px-3.5 py-2 text-[12px] text-foreground">
           Only confirmed findings are shown and scored. Open and left out:{" "}
           <button
             type="button"
             onClick={() => setFState((p) => ({ ...p, verification: "Waiting for verification" }))}
-            className="font-medium text-[#85A5C8] underline-offset-2 hover:underline"
+            className="font-medium text-primary underline-offset-2 hover:underline"
           >
             {leftOutCounts.waiting} waiting for verification
           </button>
@@ -467,7 +480,7 @@ export function FindingsPanel() {
           <button
             type="button"
             onClick={() => setFState((p) => ({ ...p, verification: "Needing review" }))}
-            className="font-medium text-[#85A5C8] underline-offset-2 hover:underline"
+            className="font-medium text-primary underline-offset-2 hover:underline"
           >
             {leftOutCounts.review} needing review
           </button>
@@ -475,7 +488,7 @@ export function FindingsPanel() {
           <button
             type="button"
             onClick={() => setFState((p) => ({ ...p, verification: "False positive" }))}
-            className="font-medium text-[#85A5C8] underline-offset-2 hover:underline"
+            className="font-medium text-primary underline-offset-2 hover:underline"
           >
             {leftOutCounts.fp} false positive
           </button>

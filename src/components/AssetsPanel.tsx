@@ -594,52 +594,105 @@ export function AssetsPanel() {
     {
       key: "service",
       header: "Service",
+      headerClassName: "text-left",
       render: (row) => (
-        <>
+        <div className="min-w-[230px] max-w-[300px] space-y-1.5">
+          {/* Top identity row */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[13px] font-medium text-[#F4F6FA]">
+            <span className="text-[13px] font-semibold text-foreground">
               {row.host}:{row.port}
             </span>
             {row.statusCode && <StatusCodePill code={row.statusCode} />}
             {row.shadowIt && (
-              <span className="rounded-[3px] border border-[#4D2C36] bg-[#2D1D26] px-1.5 py-[1px] text-[10px] font-medium text-[#D16B74]">
+              <span className="rounded-full border border-red-500/40 bg-red-500/12 px-1.5 py-[1px] text-[10px] font-medium text-red-600 dark:text-red-400">
                 Shadow IT
               </span>
             )}
           </div>
-          {row.title && <div className="mt-0.5 text-[11px] text-[#98A0B2]">{row.title}</div>}
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-[4px] border border-white/[0.07] bg-[#161C2A] px-1.5 py-[1px] font-mono text-[10.5px] text-[#CBD2DF]">
+
+          {row.title && (
+            <div className="truncate text-[11px] text-muted-foreground" title={row.title}>
+              {row.title}
+            </div>
+          )}
+
+          {/* Neat wrap of metadata chips */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] font-mono text-[10.5px] font-medium text-foreground">
               {row.ip}
             </span>
             <RiskBadge risk={row.riskLevel} />
+            <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] font-mono text-[10px] font-medium text-foreground">
+              {row.protocol}
+            </span>
+            {row.bannerChip &&
+              row.bannerChip.toLowerCase() !== row.dataSource.toLowerCase() && (
+                <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
+                  {row.bannerChip}
+                </span>
+              )}
+            <span className="rounded-[4px] border border-border bg-card px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
+              {row.dataSource}
+            </span>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#838C9E]">
-            <span>{row.protocol}</span>
-            {row.bannerChip && (
-              <span className="rounded-[3px] border border-white/[0.06] bg-[#161C2A] px-1.5 py-[0.5px] text-[10px] text-[#BCC3D1]">
-                {row.bannerChip}
-              </span>
-            )}
-          </div>
-        </>
+        </div>
       ),
     },
     {
       key: "dns",
       header: "DNS",
-      render: (row) => (
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-full border border-white/[0.08] bg-[#161C2A] px-1 text-[10px] font-semibold text-[#85A5C8]">
-            {row.dnsType}
-          </span>
-          <span className="font-mono text-[11.5px] text-[#DCE2EE]">{row.dnsValue}</span>
-        </div>
-      ),
+      headerClassName: "text-left w-[195px]",
+      cellClassName: "w-[195px]",
+      render: (row) => {
+        // Vary DNS record chips realistically per service instead of repeating all 4 on every row
+        const records: Array<{ type: string; value: string }> = [
+          { type: row.dnsType, value: row.dnsValue },
+        ]
+        const hash = row.id.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+        const isMailHost = row.host.startsWith("mx") || row.host.includes("mail") || row.dnsType === "MX"
+        const isRootOrPrimary = row.port === 443 && hash % 3 === 0
+
+        if (row.dnsType !== "A" && hash % 2 === 0) {
+          records.push({ type: "A", value: row.ip })
+        }
+        if (isMailHost || (isRootOrPrimary && hash % 2 === 0)) {
+          records.push({
+            type: "MX",
+            value: `${row.domain.replace(/\./g, "-")}.mail.protection.outlook.com`,
+          })
+        }
+        if (isRootOrPrimary) {
+          records.push({ type: "NS", value: "ns31.domaincontrol.com" })
+        }
+        if (hash % 4 === 1) {
+          records.push({ type: "TXT", value: `google-site-verifi...${row.domain}` })
+        }
+
+        return (
+          <div className="space-y-1.5">
+            {records.map((rec, idx) => (
+              <div
+                key={`${rec.type}-${idx}`}
+                className="flex items-center gap-1.5"
+                title={`${rec.type} ${rec.value}`}
+              >
+                <span className="inline-flex h-[18px] min-w-[32px] shrink-0 items-center justify-center rounded-full border border-border bg-muted/60 px-1.5 text-[9.5px] font-semibold tracking-wide text-foreground">
+                  {rec.type}
+                </span>
+                <span className="max-w-[145px] truncate font-mono text-[11px] text-foreground/90">
+                  {rec.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        )
+      },
     },
     {
       key: "screenshot",
       header: "Screenshot",
+      headerClassName: "w-[150px]",
+      cellClassName: "w-[150px]",
       render: (row) => (
         <ScreenshotThumbnail
           shot={row.screenshot}
@@ -652,7 +705,7 @@ export function AssetsPanel() {
       header: "Technologies",
       render: (row) =>
         row.technologies.length > 0 ? (
-          <div className="flex max-w-[168px] flex-wrap gap-1">
+          <div className="flex min-w-[140px] max-w-[230px] flex-wrap items-center gap-1.5">
             {row.technologies.map((tech) => (
               <button
                 key={tech}
@@ -661,7 +714,7 @@ export function AssetsPanel() {
                   e.stopPropagation()
                   setSearch(tech)
                 }}
-                className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/[0.08] bg-[#161C2A] px-1.5 py-[1.5px] text-[10.5px] text-[#DCE2EE] transition-colors hover:border-[#85A5C8] hover:text-white"
+                className="inline-flex h-[22px] items-center gap-1.5 rounded-[4px] border border-border bg-card px-2 text-[10.5px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary/60 hover:bg-accent"
               >
                 <TechIcon name={tech} className="h-3 w-3 shrink-0" />
                 <span>{tech}</span>
@@ -669,7 +722,7 @@ export function AssetsPanel() {
             ))}
           </div>
         ) : (
-          <span className="text-[12px] text-[#6E788E]">—</span>
+          <span className="text-[12px] text-muted-foreground">—</span>
         ),
     },
     {
@@ -1547,24 +1600,24 @@ export function AssetsPanel() {
             role="dialog"
             aria-modal="true"
             aria-label={`Screenshot preview for ${lightboxShot.host}:${lightboxShot.port}`}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px] animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px] animate-in fade-in duration-150"
             onClick={() => setLightboxShot(null)}
           >
             <div
-              className="w-full max-w-3xl overflow-hidden rounded-[8px] border border-white/[0.12] bg-[#212735] shadow-2xl animate-in zoom-in-95 fade-in duration-200"
+              className="w-full max-w-3xl overflow-hidden rounded-[8px] border border-border bg-card text-foreground shadow-2xl animate-in zoom-in-95 fade-in duration-200"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Dialog Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#1A202E] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/50 px-5 py-3.5">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15.5px] font-medium text-[#F4F6FA]">
+                    <span className="text-[15.5px] font-medium text-foreground">
                       {lightboxShot.host}:{lightboxShot.port}
                     </span>
                     <RiskBadge risk={lightboxShot.riskLevel} />
                     {lightboxShot.statusCode && <StatusCodePill code={lightboxShot.statusCode} />}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[#98A0B2]">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
                     <span className="font-mono">{lightboxShot.ip}</span>
                     <span>·</span>
                     <span>{shot.subtitle}</span>
@@ -1573,23 +1626,23 @@ export function AssetsPanel() {
 
                 <div className="flex items-center gap-2">
                   {/* Interactive Zoom Controls */}
-                  <div className="flex items-center gap-1 rounded-[5px] border border-white/[0.08] bg-[#131826] p-1">
+                  <div className="flex items-center gap-1 rounded-[5px] border border-border bg-background p-1">
                     <button
                       type="button"
                       aria-label="Zoom out screenshot"
                       onClick={() => setShotZoom((z) => Math.max(0.85, Number((z - 0.25).toFixed(2))))}
-                      className="rounded p-1 text-[#98A0B2] hover:bg-white/[0.08] hover:text-white"
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                     >
                       <ZoomOut className="h-[14px] w-[14px]" />
                     </button>
-                    <span className="min-w-[42px] text-center text-[11px] font-medium tabular-nums text-[#D8DFEC]">
+                    <span className="min-w-[42px] text-center text-[11px] font-medium tabular-nums text-foreground">
                       {Math.round(shotZoom * 100)}%
                     </span>
                     <button
                       type="button"
                       aria-label="Zoom in screenshot"
                       onClick={() => setShotZoom((z) => Math.min(2, Number((z + 0.25).toFixed(2))))}
-                      className="rounded p-1 text-[#98A0B2] hover:bg-white/[0.08] hover:text-white"
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                     >
                       <ZoomIn className="h-[14px] w-[14px]" />
                     </button>
@@ -1599,7 +1652,7 @@ export function AssetsPanel() {
                     type="button"
                     aria-label="Close screenshot dialog"
                     onClick={() => setLightboxShot(null)}
-                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/[0.1] bg-[#293142] px-2.5 py-1.5 text-[12px] font-medium text-[#EEF1F7] transition-colors hover:bg-[#353F54] hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                     <span>Close</span>
@@ -1608,7 +1661,7 @@ export function AssetsPanel() {
               </div>
 
               {/* Zoomable Browser Screenshot Stage */}
-              <div className="max-h-[70vh] overflow-auto bg-[#111725] p-5">
+              <div className="max-h-[70vh] overflow-auto bg-muted/30 p-5">
                 <div
                   onClick={() => setShotZoom((z) => (z >= 1.5 ? 1 : Number((z + 0.25).toFixed(2))))}
                   title="Click screenshot to toggle zoom"
@@ -1616,7 +1669,7 @@ export function AssetsPanel() {
                     transform: `scale(${shotZoom})`,
                     transformOrigin: "top center",
                   }}
-                  className={`mx-auto max-w-[640px] cursor-zoom-in overflow-hidden rounded-[7px] border border-white/[0.12] shadow-2xl transition-transform duration-200 ${
+                  className={`mx-auto max-w-[640px] cursor-zoom-in overflow-hidden rounded-[7px] border border-border shadow-2xl transition-transform duration-200 ${
                     isLight ? "bg-[#EFF3F8]" : isConsole ? "bg-[#0E1320]" : "bg-[#192030]"
                   }`}
                 >
@@ -1689,7 +1742,7 @@ export function AssetsPanel() {
                         }`}
                       />
                       <div className="flex gap-2">
-                        <div className="h-7 flex-1 rounded bg-[#364EE4]" />
+                        <div className="h-7 flex-1 rounded bg-primary" />
                         <div
                           className={`h-7 w-20 rounded ${
                             isLight ? "bg-[#E2E8F0]" : "bg-[#242D42]"
@@ -1702,7 +1755,7 @@ export function AssetsPanel() {
               </div>
 
               {/* Dialog Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#1A202E] px-5 py-2.5 text-[11.5px] text-[#838C9E]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-5 py-2.5 text-[11.5px] text-muted-foreground">
                 <span>Captured: {lightboxShot.time} · Stack: {lightboxShot.technologies.join(", ") || lightboxShot.protocol}</span>
                 <span>Click preview to zoom or press Esc to close</span>
               </div>

@@ -8,6 +8,7 @@ import {
 } from "@/data/asmData"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
 import { UnifiedCascadeFilter, type ActiveFilterMap, type FilterNode } from "@/components/UnifiedCascadeFilter"
+import { SelectDropdown } from "@/components/ui/select-dropdown"
 
 interface TargetsFilterState {
   type: string | null
@@ -397,17 +398,18 @@ export function TargetsPanel() {
             placeholder="Enter domain, IPv4, CIDR, or ASN (e.g. corp-edge.io or 203.0.113.0/24)..."
             className="min-w-[260px] flex-1 rounded-[5px] border border-white/[0.08] bg-[#161C2A] px-3 py-1.5 text-[12.5px] text-[#F2F5FA] placeholder-[#7B8498] focus:border-[#5B7CFA] focus:outline-none"
           />
-          <select
+          <SelectDropdown
             value={newSeedType}
-            onChange={(e) => setNewSeedType(e.target.value as TargetInventoryRow["type"])}
-            className="rounded-[5px] border border-white/[0.08] bg-[#161C2A] px-3 py-1.5 text-[12.5px] text-[#DCE2EE] focus:outline-none"
-          >
-            <option value="Root domain">Root domain</option>
-            <option value="IP address">IP address</option>
-            <option value="CIDR block">CIDR block</option>
-            <option value="ASN">ASN</option>
-            <option value="M&A Subsidiary">M&amp;A Subsidiary</option>
-          </select>
+            onValueChange={(val) => setNewSeedType(val as TargetInventoryRow["type"])}
+            ariaLabel="Seed asset type"
+            options={[
+              { value: "Root domain", label: "Root domain" },
+              { value: "IP address", label: "IP address" },
+              { value: "CIDR block", label: "CIDR block" },
+              { value: "ASN", label: "ASN" },
+              { value: "M&A Subsidiary", label: "M&A Subsidiary" },
+            ]}
+          />
           <button
             type="submit"
             className="rounded-[5px] bg-[#364EE4] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#465DF2]"
