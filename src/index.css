@@ -10,17 +10,81 @@
   --font-sans: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-ring: var(--ring);
   --color-chart-label: var(--chart-label);
+  --color-chart-line-primary: var(--chart-line-primary);
+  --color-chart-line-secondary: var(--chart-line-secondary);
+  --color-chart-brush-border: var(--chart-brush-border);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+  --color-chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-03: var(--chart-scale-03);
+  --color-chart-scale-04: var(--chart-scale-04);
+  --color-chart-scale-05: var(--chart-scale-05);
+  --color-chart-segment-line: var(--chart-segment-line);
+  --color-chart-segment-background: var(--chart-segment-background);
+  --color-chart-marker-badge-foreground: var(--chart-marker-badge-foreground);
+  --color-chart-marker-badge-background: var(--chart-marker-badge-background);
+  --color-chart-indicator-secondary-color: var(--chart-indicator-secondary-color);
+  --color-chart-indicator-color: var(--chart-indicator-color);
+  --color-chart-scale-pattern-color: var(--chart-scale-pattern-color);
+  --chart-scale-05: var(--chart-scale-05);
+  --chart-scale-04: var(--chart-scale-04);
+  --chart-scale-03: var(--chart-scale-03);
+  --chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-01: var(--chart-scale-01);
+  --color-chart-scale-mix: var(--chart-scale-mix);
+  --color-chart-marker-foreground: var(--chart-marker-foreground);
+  --color-chart-marker-border: var(--chart-marker-border);
+  --color-chart-marker-background: var(--chart-marker-background);
+  --chart-tooltip-muted: var(--chart-tooltip-muted);
+  --chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --chart-tooltip-background: var(--chart-tooltip-background);
+  --chart-brush-border: var(--chart-brush-border);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-crosshair: var(--chart-crosshair);
+  --chart-line-secondary: var(--chart-line-secondary);
+  --chart-line-primary: var(--chart-line-primary);
+  --color-chart-foreground-muted: var(--chart-foreground-muted);
+  --color-chart-foreground: var(--chart-foreground);
+  --color-chart-background: var(--chart-background);
+  --color-chart-negative: var(--chart-negative);
+  --color-chart-positive: var(--chart-positive);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
 }
 
 :root,
 .dark {
   --background: #121828;
   --foreground: #f4f6fa;
+  --card: #212735;
+  --card-foreground: #f4f6fa;
+  --popover: #212735;
+  --popover-foreground: #f4f6fa;
+  --primary: #3b5bfe;
+  --primary-foreground: #ffffff;
+  --muted: #161c2a;
   --muted-foreground: #838c9e;
+  --accent: #2c3652;
+  --accent-foreground: #f4f6fa;
+  --destructive: #d16b74;
   --border: #2a3144;
   --ring: #4c6ef5;
   --radius: 0.375rem;
@@ -33,6 +97,1223 @@
   --chart-3: #745aa1;
   --chart-4: #b56183;
   --chart-5: #d16b74;
+  --canvas-bg: linear-gradient(108deg, #161c2a 0%, #131928 45%, #0d1323 100%);
+  --scrollbar-track: #0d1323;
+  --scrollbar-thumb: #283044;
+  --scrollbar-thumb-hover: #38435e;
+}
+
+html.light {
+  --background: #f8fafc;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: #3b5bfe;
+  --primary-foreground: #ffffff;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e2e8f0;
+  --accent-foreground: #09090b;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --ring: #3b5bfe;
+  --chart-background: #f1f5f9;
+  --chart-foreground: #09090b;
+  --chart-foreground-muted: #64748b;
+  --chart-label: #475569;
+  --canvas-bg: linear-gradient(108deg, #f8fafc 0%, #f1f5f9 50%, #e9eef6 100%);
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+}
+
+html.dark[data-color-theme="mono"] {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #0c0c0e;
+  --card-foreground: #fafafa;
+  --popover: #09090b;
+  --popover-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #09090b;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #ef4444;
+  --border: #27272a;
+  --ring: #d4d4d8;
+  --chart-background: #18181b;
+  --chart-foreground: #fafafa;
+  --chart-foreground-muted: #a1a1aa;
+  --chart-label: #a1a1aa;
+  --chart-1: #fafafa;
+  --chart-2: #d4d4d8;
+  --chart-3: #a1a1aa;
+  --chart-4: #71717a;
+  --chart-5: #52525b;
+  --canvas-bg: #000000;
+  --scrollbar-track: #09090b;
+  --scrollbar-thumb: #27272a;
+  --scrollbar-thumb-hover: #3f3f46;
+}
+
+html.light[data-color-theme="mono"] {
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: #09090b;
+  --primary-foreground: #fafafa;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #09090b;
+  --destructive: #dc2626;
+  --border: #e4e4e7;
+  --ring: #18181b;
+  --chart-background: #f4f4f5;
+  --chart-foreground: #09090b;
+  --chart-foreground-muted: #71717a;
+  --chart-label: #52525b;
+  --chart-1: #09090b;
+  --chart-2: #3f3f46;
+  --chart-3: #71717a;
+  --chart-4: #a1a1aa;
+  --chart-5: #d4d4d8;
+  --canvas-bg: #fafafa;
+  --scrollbar-track: #f4f4f5;
+  --scrollbar-thumb: #d4d4d8;
+  --scrollbar-thumb-hover: #a1a1aa;
+}
+
+.app-canvas-bg {
+  background: var(--canvas-bg);
+}
+
+/* Monochrome Pure Black & White UI (shadcn look) */
+html.dark[data-color-theme="mono"],
+html.dark[data-color-theme="mono"] body,
+html.dark[data-color-theme="mono"] #root {
+  background-color: #000000 !important;
+  color: #fafafa !important;
+}
+
+html.dark[data-color-theme="mono"] header,
+html.dark[data-color-theme="mono"] aside {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+}
+
+html.dark[data-color-theme="mono"] [class*="bg-[#212735]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#1C2230]"] {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+}
+
+html.dark[data-color-theme="mono"] [class*="bg-[#161C2A]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#131928]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#111829]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#030919]"] {
+  background-color: #18181b !important;
+  border-color: #27272a !important;
+}
+
+html.dark[data-color-theme="mono"] [class*="bg-[#353945]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#293452]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#2C3652]"] {
+  background-color: #27272a !important;
+  color: #fafafa !important;
+}
+
+html.dark[data-color-theme="mono"] [class*="bg-gradient-to-r"] {
+  background-image: linear-gradient(to right, #fafafa, #d4d4d8) !important;
+  color: #09090b !important;
+}
+
+html.dark[data-color-theme="mono"] [class*="bg-[#364EE4]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#3D62F5]"] {
+  background-color: #fafafa !important;
+  color: #09090b !important;
+}
+
+/* ==========================================================================
+   Complete Light Mode Contrast System (Gradient, Mono & Marine Light)
+   Fixes dark badge/pill blobs, faint URL/select text, borders & nodes
+   ========================================================================== */
+
+html.light,
+html.light body,
+html.light #root {
+  background-color: #f8fafc !important;
+  color: #09090b !important;
+}
+
+html.light header,
+html.light aside {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #09090b !important;
+}
+
+/* Primary & Card Surfaces */
+html.light [class*="bg-[#212735]"],
+html.light [class*="bg-[#1C2230]"] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Recessed / Subtle / Header Pill Surfaces */
+html.light [class*="bg-[#161C2A]"],
+html.light [class*="bg-[#131928]"],
+html.light [class*="bg-[#111829]"],
+html.light [class*="bg-[#030919]"],
+html.light [class*="bg-[#0B1120]"],
+html.light [class*="bg-[#0D1323]"],
+html.light [class*="bg-[#0E1320]"],
+html.light [class*="bg-[#101521]"],
+html.light [class*="bg-[#111725]"],
+html.light [class*="bg-[#121826]"],
+html.light [class*="bg-[#131826]"],
+html.light [class*="bg-[#151A28]"],
+html.light [class*="bg-[#192030]"],
+html.light [class*="bg-[#192134]"],
+html.light [class*="bg-[#1A202E]"],
+html.light [class*="bg-[#1A2131]"],
+html.light [class*="bg-[#1A2132]"],
+html.light [class*="bg-[#1B2130]"],
+html.light [class*="bg-[#1B2232]"],
+html.light [class*="bg-[#1B2233]"] {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Active / Selected Surfaces (Sidebar nav, Ask active prompt, selected nodes, Filters button) */
+html.light [class*="bg-[#353945]"],
+html.light [class*="bg-[#293452]"],
+html.light [class*="bg-[#2C3652]"],
+html.light [class*="bg-[#2C3447]"],
+html.light [class*="bg-[#2C354A]"],
+html.light [class*="bg-[#2B3347]"],
+html.light [class*="bg-[#2B3242]"],
+html.light [class*="bg-[#293142]"],
+html.light [class*="bg-[#293245]"],
+html.light [class*="bg-[#283247]"],
+html.light [class*="bg-[#282B3A]"],
+html.light [class*="bg-[#272E40]"],
+html.light [class*="bg-[#252C3B]"],
+html.light [class*="bg-[#242D42]"],
+html.light [class*="bg-[#23325A]"],
+html.light [class*="bg-[#1C2847]"],
+html.light [class*="bg-[#1C2743]"],
+html.light [class*="bg-[#1B2542]"],
+html.light [class*="bg-[#161E34]"],
+html.light [class*="bg-[#16203A]"],
+html.light [class*="bg-[#182342]"] {
+  background-color: #e8eef7 !important;
+  border-color: #b6c8e4 !important;
+  color: #0f172a !important;
+}
+
+/* Semantic Pastel Badges & Pills in Light Theme (matching tokens.css) */
+/* Critical / Danger */
+html.light [class*="bg-[#2D1D26]"],
+html.light [class*="bg-[#2B1E2A]"] {
+  background-color: #fdf2f3 !important;
+  border-color: rgba(224, 93, 111, 0.45) !important;
+  color: #b83244 !important;
+}
+
+html.light [class*="bg-[#2D1D26]"] *,
+html.light [class*="bg-[#2B1E2A]"] * {
+  color: #b83244 !important;
+}
+
+/* High / Warning / Amber */
+html.light [class*="bg-[#2E2219]"],
+html.light [class*="bg-[#2A2619]"] {
+  background-color: #fef6ee !important;
+  border-color: rgba(232, 133, 40, 0.45) !important;
+  color: #a35207 !important;
+}
+
+html.light [class*="bg-[#2E2219]"] *,
+html.light [class*="bg-[#2A2619]"] * {
+  color: #a35207 !important;
+}
+
+/* Passed / In Scope / HTTP 200 */
+html.light [class*="bg-[#132B25]"] {
+  background-color: #ecfdf5 !important;
+  border-color: rgba(18, 168, 136, 0.45) !important;
+  color: #047857 !important;
+}
+
+html.light [class*="bg-[#132B25]"] * {
+  color: #047857 !important;
+}
+
+/* Info / Context / Low / Referenced Assets */
+html.light [class*="bg-[#132238]"] {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1e40af !important;
+}
+
+html.light [class*="bg-[#132238]"] * {
+  color: #1e40af !important;
+}
+
+/* Primary Buttons stay crisp with white text in Gradient Light */
+html.light [class*="bg-[#364EE4]"],
+html.light [class*="bg-[#3D62F5]"],
+html.light [class*="bg-[#3B5BFE]"],
+html.light [class*="bg-[#4E78E8]"] {
+  color: #ffffff !important;
+}
+
+html.light [class*="bg-[#364EE4]"] *,
+html.light [class*="bg-[#3D62F5]"] * {
+  color: #ffffff !important;
+}
+
+/* Light Borders replacing invisible translucent white borders */
+html.light [class*="border-white/"] {
+  border-color: #e2e8f0 !important;
+}
+
+/* ALL Light-Colored Text -> Crisp Readable Dark Text */
+html.light [class*="text-[#F4F6FA]"],
+html.light [class*="text-[#EEF1F7]"],
+html.light [class*="text-[#F2F5FA]"],
+html.light [class*="text-[#FFFFFF]"],
+html.light [class*="text-[#E2E8F5]"],
+html.light [class*="text-[#DCE2EE]"],
+html.light [class*="text-[#DCE4FA]"],
+html.light [class*="text-[#D8DFEC]"],
+html.light [class*="text-[#D1D7E4]"] {
+  color: #0f172a !important;
+}
+
+html.light [class*="text-[#CBD3E3]"],
+html.light [class*="text-[#CBD2DF]"],
+html.light [class*="text-[#C4C9D6]"],
+html.light [class*="text-[#BCC3D1]"],
+html.light [class*="text-[#BAC5D8]"] {
+  color: #334155 !important;
+}
+
+html.light [class*="text-[#98A0B2]"],
+html.light [class*="text-[#94A0B8]"],
+html.light [class*="text-[#9099AC]"],
+html.light [class*="text-[#8F9BB3]"],
+html.light [class*="text-[#8E9AAF]"],
+html.light [class*="text-[#8E98AB]"],
+html.light [class*="text-[#8D96A8]"],
+html.light [class*="text-[#838C9E]"],
+html.light [class*="text-[#7F8BA2]"],
+html.light [class*="text-[#7B8498]"],
+html.light [class*="text-[#6E788E]"] {
+  color: #475569 !important;
+}
+
+/* Semantic Light Mode Text Accents (WCAG AA on white/pastel surfaces) */
+html.light [class*="text-[#D16B74]"] {
+  color: #b83244 !important;
+}
+
+html.light [class*="text-[#E0975C]"] {
+  color: #a35207 !important;
+}
+
+html.light [class*="text-[#E3BA59]"] {
+  color: #8c5e08 !important;
+}
+
+html.light [class*="text-[#4CD4A9]"] {
+  color: #047857 !important;
+}
+
+html.light [class*="text-[#4C92D4]"],
+html.light [class*="text-[#7D9BFF]"],
+html.light [class*="text-[#85A5C8]"] {
+  color: #1d4ed8 !important;
+}
+
+/* Keep white text on solid dark/colored buttons, active pagination & gradient pills */
+html.light button[class*="bg-[#364EE4]"],
+html.light button[class*="bg-[#3D62F5]"],
+html.light button[class*="bg-[#3B5BFE]"],
+html.light button[class*="bg-gradient-to-r"],
+html.light span[class*="bg-[#D16B74]"],
+html.light span[class*="bg-[#3B5BFE]"] {
+  color: #ffffff !important;
+}
+
+/* Readable inputs & selects in Light Mode */
+html.light input,
+html.light select,
+html.light textarea {
+  color: #0f172a !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #64748b !important;
+}
+
+html.light[data-color-theme="mono"] [class*="bg-gradient-to-r"] {
+  background-image: linear-gradient(to right, #09090b, #3f3f46) !important;
+  color: #fafafa !important;
+}
+
+html.light[data-color-theme="mono"] [class*="bg-[#364EE4]"],
+html.light[data-color-theme="mono"] [class*="bg-[#3D62F5]"] {
+  background-color: #09090b !important;
+  color: #fafafa !important;
+}
+
+html.light[data-color-theme="mono"] [class*="text-[#4C92D4]"],
+html.light[data-color-theme="mono"] [class*="text-[#7D9BFF]"],
+html.light[data-color-theme="mono"] [class*="text-[#85A5C8]"] {
+  color: #18181b !important;
+}
+
+html[data-color-theme="mono"] svg path[fill="url(#primaryMapGrad)"] {
+  fill: #71717a !important;
+  stroke: #d4d4d8 !important;
+}
+
+html[data-color-theme="mono"] svg path[stroke^="url(#sparkLine-"] {
+  stroke: #a1a1aa !important;
+}
+
+html[data-color-theme="mono"] svg path[fill^="url(#sparkFill-"] {
+  fill: rgba(161, 161, 170, 0.14) !important;
+}
+
+html[data-color-theme="mono"] .mono-accent-bar {
+  background: #fafafa !important;
+}
+
+html.light[data-color-theme="mono"] .mono-accent-bar {
+  background: #09090b !important;
+}
+
+/* ==========================================================================
+   Shadcn Monochrome Badge Discipline:
+   - Neutral / Info / Blue-tinted badges -> crisp outlined shadcn Badge
+   - ONLY Success (green) and Destructive (red) retain soft filled background
+   ========================================================================== */
+
+html.dark[data-color-theme="mono"] [class*="bg-[#132238]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#182342]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#1C2847]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#1C2743]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#23325A]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#2E2219]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#2A2619]"] {
+  background-color: transparent !important;
+  border-color: #27272a !important;
+  color: #e4e4e7 !important;
+}
+
+html.light[data-color-theme="mono"] [class*="bg-[#132238]"],
+html.light[data-color-theme="mono"] [class*="bg-[#182342]"],
+html.light[data-color-theme="mono"] [class*="bg-[#1C2847]"],
+html.light[data-color-theme="mono"] [class*="bg-[#1C2743]"],
+html.light[data-color-theme="mono"] [class*="bg-[#23325A]"],
+html.light[data-color-theme="mono"] [class*="bg-[#2E2219]"],
+html.light[data-color-theme="mono"] [class*="bg-[#2A2619]"] {
+  background-color: transparent !important;
+  border-color: #e4e4e7 !important;
+  color: #18181b !important;
+}
+
+html[data-color-theme="mono"] [class*="bg-[#132238]"] *,
+html[data-color-theme="mono"] [class*="bg-[#182342]"] * {
+  color: inherit !important;
+}
+
+/* Keep ONLY Success & Destructive tinted softly in Mono theme */
+html.dark[data-color-theme="mono"] [class*="bg-[#132B25]"] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #6ee7b7 !important;
+}
+
+html.dark[data-color-theme="mono"] [class*="bg-[#2D1D26]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#2B1E2A]"] {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #fca5a5 !important;
+}
+
+html.light[data-color-theme="mono"] [class*="bg-[#132B25]"] {
+  background-color: #ecfdf5 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #047857 !important;
+}
+
+html.light[data-color-theme="mono"] [class*="bg-[#2D1D26]"],
+html.light[data-color-theme="mono"] [class*="bg-[#2B1E2A]"] {
+  background-color: #fef2f2 !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  color: #b91c1c !important;
+}
+
+/* Remove blue text tints inside shadcn Mono theme */
+html.dark[data-color-theme="mono"] [class*="text-[#4C92D4]"],
+html.dark[data-color-theme="mono"] [class*="text-[#7D9BFF]"],
+html.dark[data-color-theme="mono"] [class*="text-[#85A5C8]"],
+html.dark[data-color-theme="mono"] [class*="text-[#5B7CFA]"] {
+  color: #e4e4e7 !important;
+}
+
+html.light[data-color-theme="mono"] [class*="text-[#5B7CFA]"] {
+  color: #18181b !important;
+}
+
+/* ==========================================================================
+   Global 4-Type Semantic Severity Pills (ALL Themes — Dark & Light)
+   Critical = Red | High = Orange | Medium = Amber/Yellow | Low = Blue/Cyan
+   ========================================================================== */
+
+/* Dark Mode Severity Pills */
+html.dark [data-severity="Critical"] {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(239, 68, 68, 0.42) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark [data-severity="High"] {
+  background-color: rgba(249, 115, 22, 0.16) !important;
+  border-color: rgba(249, 115, 22, 0.42) !important;
+  color: #fdba74 !important;
+}
+
+html.dark [data-severity="Medium"] {
+  background-color: rgba(234, 179, 8, 0.16) !important;
+  border-color: rgba(234, 179, 8, 0.42) !important;
+  color: #fde047 !important;
+}
+
+html.dark [data-severity="Low"] {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+  border-color: rgba(59, 130, 246, 0.42) !important;
+  color: #93c5fd !important;
+}
+
+html.dark [data-severity="Info"] {
+  background-color: transparent !important;
+  border-color: var(--border) !important;
+  color: var(--muted-foreground) !important;
+}
+
+/* Light Mode Severity Pills */
+html.light [data-severity="Critical"] {
+  background-color: #fef2f2 !important;
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  color: #b91c1c !important;
+}
+
+html.light [data-severity="High"] {
+  background-color: #fff7ed !important;
+  border-color: rgba(249, 115, 22, 0.45) !important;
+  color: #c2410c !important;
+}
+
+html.light [data-severity="Medium"] {
+  background-color: #fefce8 !important;
+  border-color: rgba(234, 179, 8, 0.5) !important;
+  color: #a16207 !important;
+}
+
+html.light [data-severity="Low"] {
+  background-color: #eff6ff !important;
+  border-color: rgba(59, 130, 246, 0.45) !important;
+  color: #1d4ed8 !important;
+}
+
+html.light [data-severity="Info"] {
+  background-color: transparent !important;
+  border-color: var(--border) !important;
+  color: var(--muted-foreground) !important;
+}
+
+/* ==========================================================================
+   Marine Theme — Aligned with src/tokens.css (Penpot 00 — Foundations)
+   ========================================================================== */
+
+html.dark[data-color-theme="marine"] {
+  --background: #020c10;
+  --foreground: #e5f5f7;
+  --card: #051820;
+  --card-foreground: #e5f5f7;
+  --popover: #051820;
+  --popover-foreground: #e5f5f7;
+  --primary: #3dadbf;
+  --primary-foreground: #020c10;
+  --muted: #071f28;
+  --muted-foreground: #55868f;
+  --accent: rgba(56, 163, 182, 0.14);
+  --accent-foreground: #84d8e4;
+  --destructive: #dc7a87;
+  --border: #0e333f;
+  --ring: #38a3b6;
+  --chart-background: #0b2530;
+  --chart-foreground: #e5f5f7;
+  --chart-foreground-muted: #55868f;
+  --chart-label: #8dc0c9;
+  --chart-1: #42a5b8;
+  --chart-2: #3dadbf;
+  --chart-3: #74a1ac;
+  --chart-4: #50b2a3;
+  --chart-5: #dc7a87;
+  --canvas-bg: #020c10;
+  --scrollbar-track: #020c10;
+  --scrollbar-thumb: #0e333f;
+  --scrollbar-thumb-hover: #1b7289;
+}
+
+html.light[data-color-theme="marine"] {
+  --background: #f5f9fa;
+  --foreground: #052127;
+  --card: #ffffff;
+  --card-foreground: #052127;
+  --popover: #ffffff;
+  --popover-foreground: #052127;
+  --primary: #1e7b94;
+  --primary-foreground: #ffffff;
+  --muted: #f4f8fa;
+  --muted-foreground: #55868f;
+  --accent: #f0f7f9;
+  --accent-foreground: #0e434f;
+  --destructive: #b83244;
+  --border: #b9d4db;
+  --ring: #1b7289;
+  --chart-background: #e8f1f3;
+  --chart-foreground: #052127;
+  --chart-foreground-muted: #55868f;
+  --chart-label: #1d4a52;
+  --chart-1: #1a9cb8;
+  --chart-2: #1e7b94;
+  --chart-3: #62a4b2;
+  --chart-4: #12a888;
+  --chart-5: #e05d6f;
+  --canvas-bg: #f5f9fa;
+  --scrollbar-track: #f4f8fa;
+  --scrollbar-thumb: #b9d4db;
+  --scrollbar-thumb-hover: #62a4b2;
+}
+
+/* Marine Dark Surface, Text & Brand Overrides */
+html.dark[data-color-theme="marine"],
+html.dark[data-color-theme="marine"] body,
+html.dark[data-color-theme="marine"] #root {
+  background-color: #020c10 !important;
+  color: #e5f5f7 !important;
+}
+
+html.dark[data-color-theme="marine"] header,
+html.dark[data-color-theme="marine"] aside {
+  background-color: #051820 !important;
+  border-color: rgba(56, 163, 182, 0.2) !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="bg-[#212735]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#1C2230]"] {
+  background-color: #051820 !important;
+  border-color: #0e333f !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="bg-[#161C2A]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#131928]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#111829]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#030919]"] {
+  background-color: #071f28 !important;
+  border-color: #0e333f !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="bg-[#353945]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#293452]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#2C3652]"] {
+  background-color: rgba(56, 163, 182, 0.14) !important;
+  color: #84d8e4 !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="text-[#F4F6FA]"],
+html.dark[data-color-theme="marine"] [class*="text-[#EEF1F7]"],
+html.dark[data-color-theme="marine"] [class*="text-[#F2F5FA]"],
+html.dark[data-color-theme="marine"] [class*="text-[#FFFFFF]"] {
+  color: #e5f5f7 !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="text-[#CBD3E3]"],
+html.dark[data-color-theme="marine"] [class*="text-[#BCC3D1]"],
+html.dark[data-color-theme="marine"] [class*="text-[#BAC5D8]"] {
+  color: #8dc0c9 !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="text-[#98A0B2]"],
+html.dark[data-color-theme="marine"] [class*="text-[#838C9E]"],
+html.dark[data-color-theme="marine"] [class*="text-[#8E98AB]"] {
+  color: #55868f !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="bg-gradient-to-r"] {
+  background-image: linear-gradient(to right, #38a3b6, #42a5b8, #84d8e4) !important;
+  color: #020c10 !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="bg-[#364EE4]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#3D62F5]"] {
+  background-color: #3dadbf !important;
+  color: #020c10 !important;
+}
+
+html.dark[data-color-theme="marine"] .mono-accent-bar {
+  background: #38a3b6 !important;
+}
+
+html.dark[data-color-theme="marine"] svg path[fill="url(#primaryMapGrad)"] {
+  fill: #38a3b6 !important;
+  stroke: #84d8e4 !important;
+}
+
+html.dark[data-color-theme="marine"] svg path[stroke^="url(#sparkLine-"] {
+  stroke: #42a5b8 !important;
+}
+
+html.dark[data-color-theme="marine"] svg path[fill^="url(#sparkFill-"] {
+  fill: rgba(56, 163, 182, 0.2) !important;
+}
+
+/* Marine Light Surface, Text & Brand Overrides */
+html.light[data-color-theme="marine"],
+html.light[data-color-theme="marine"] body,
+html.light[data-color-theme="marine"] #root {
+  background-color: #f5f9fa !important;
+  color: #052127 !important;
+}
+
+html.light[data-color-theme="marine"] header,
+html.light[data-color-theme="marine"] aside {
+  background-color: #ffffff !important;
+  border-color: #e6eef0 !important;
+  color: #052127 !important;
+}
+
+html.light[data-color-theme="marine"] [class*="bg-[#212735]"],
+html.light[data-color-theme="marine"] [class*="bg-[#1C2230]"] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light[data-color-theme="marine"] [class*="bg-[#161C2A]"],
+html.light[data-color-theme="marine"] [class*="bg-[#131928]"],
+html.light[data-color-theme="marine"] [class*="bg-[#111829]"],
+html.light[data-color-theme="marine"] [class*="bg-[#030919]"] {
+  background-color: #f4f8fa !important;
+  border-color: #b9d4db !important;
+}
+
+html.light[data-color-theme="marine"] [class*="bg-[#353945]"],
+html.light[data-color-theme="marine"] [class*="bg-[#293452]"],
+html.light[data-color-theme="marine"] [class*="bg-[#2C3652]"] {
+  background-color: #dff1f5 !important;
+  color: #0e434f !important;
+}
+
+html.light[data-color-theme="marine"] [class*="text-[#F4F6FA]"],
+html.light[data-color-theme="marine"] [class*="text-[#EEF1F7]"],
+html.light[data-color-theme="marine"] [class*="text-[#F2F5FA]"],
+html.light[data-color-theme="marine"] [class*="text-[#FFFFFF]"] {
+  color: #052127 !important;
+}
+
+html.light[data-color-theme="marine"] [class*="text-[#CBD3E3]"],
+html.light[data-color-theme="marine"] [class*="text-[#BCC3D1]"],
+html.light[data-color-theme="marine"] [class*="text-[#BAC5D8]"] {
+  color: #1d4a52 !important;
+}
+
+html.light[data-color-theme="marine"] [class*="text-[#98A0B2]"],
+html.light[data-color-theme="marine"] [class*="text-[#838C9E]"],
+html.light[data-color-theme="marine"] [class*="text-[#8E98AB]"] {
+  color: #55868f !important;
+}
+
+html.light[data-color-theme="marine"] [class*="bg-gradient-to-r"] {
+  background-image: linear-gradient(to right, #1b7289, #1a9cb8, #62a4b2) !important;
+  color: #ffffff !important;
+}
+
+html.light[data-color-theme="marine"] [class*="bg-[#364EE4]"],
+html.light[data-color-theme="marine"] [class*="bg-[#3D62F5]"] {
+  background-color: #1e7b94 !important;
+  color: #ffffff !important;
+}
+
+html.light[data-color-theme="marine"] .mono-accent-bar {
+  background: #1b7289 !important;
+}
+
+html.light[data-color-theme="marine"] svg path[fill="url(#primaryMapGrad)"] {
+  fill: #1a9cb8 !important;
+  stroke: #0e434f !important;
+}
+
+html.light[data-color-theme="marine"] svg path[stroke^="url(#sparkLine-"] {
+  stroke: #1b7289 !important;
+}
+
+html.light[data-color-theme="marine"] svg path[fill^="url(#sparkFill-"] {
+  fill: rgba(26, 156, 184, 0.16) !important;
+}
+
+/* ==========================================================================
+   Theme-Adaptive Icons (Sidebar, Exposure & Brand) + Graph/Map Canvases
+   ========================================================================== */
+
+/* --- MARINE DARK: Icons & Canvases --- */
+html.dark[data-color-theme="marine"] aside svg [fill="#3E4F8F"],
+html.dark[data-color-theme="marine"] aside svg [fill="#4A3B5E"],
+html.dark[data-color-theme="marine"] aside svg [fill="#3E4A75"],
+html.dark[data-color-theme="marine"] aside svg [fill="#2D3659"] {
+  fill: #1b7289 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [fill="#5B7CFA"],
+html.dark[data-color-theme="marine"] aside svg [fill="#5E72BA"],
+html.dark[data-color-theme="marine"] aside svg [fill="#465896"],
+html.dark[data-color-theme="marine"] aside svg [fill="#7D9BFF"],
+html.dark[data-color-theme="marine"] aside svg [fill="#273363"] {
+  fill: #38a3b6 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [fill="#A6B0C3"],
+html.dark[data-color-theme="marine"] aside svg [fill="#B8C0D2"],
+html.dark[data-color-theme="marine"] aside svg [fill="#B6C0D4"],
+html.dark[data-color-theme="marine"] aside svg [fill="#8894B0"],
+html.dark[data-color-theme="marine"] aside svg [fill="#C5CDE0"],
+html.dark[data-color-theme="marine"] aside svg [fill="#C4CCE0"] {
+  fill: #84d8e4 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [fill="#FFFFFF"],
+html.dark[data-color-theme="marine"] aside svg [fill="#F4F7FC"],
+html.dark[data-color-theme="marine"] aside svg [fill="#F5F7FC"],
+html.dark[data-color-theme="marine"] aside svg [fill="#CBD5F5"] {
+  fill: #e5f5f7 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [fill="#212735"] {
+  fill: #051820 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [stroke="#3E4F8F"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#5E72BA"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#5B7CFA"] {
+  stroke: #38a3b6 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [stroke="#A6B0C3"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#B6C0D4"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#C5CDE0"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#8F99B0"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#CBD5F5"] {
+  stroke: #84d8e4 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [stroke="#FFFFFF"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#F4F7FC"],
+html.dark[data-color-theme="marine"] aside svg [stroke="#DCE4FA"] {
+  stroke: #e5f5f7 !important;
+}
+
+html.dark[data-color-theme="marine"] aside svg [stroke="#212735"] {
+  stroke: #051820 !important;
+}
+
+html.dark[data-color-theme="marine"] aside button [class*="border-"] {
+  border-color: rgba(56, 163, 182, 0.3) !important;
+}
+
+/* Marine Dark Graph & Map Canvases */
+html.dark[data-color-theme="marine"] [class*="bg-[#141A29]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#121828]"] {
+  background-color: #020c10 !important;
+  border-color: #0e333f !important;
+}
+
+html.dark[data-color-theme="marine"] [class*="bg-[#1C2333]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#1A2131]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#1B2130]"],
+html.dark[data-color-theme="marine"] [class*="bg-[#1B2542]"] {
+  background-color: #051820 !important;
+  border-color: #0e333f !important;
+}
+
+html.dark[data-color-theme="marine"] svg[style*="radial-gradient"] {
+  background-image: radial-gradient(#0e333f 1px, transparent 1px) !important;
+  background-color: #020c10 !important;
+}
+
+html.dark[data-color-theme="marine"] svg path[fill="#2B3242"] {
+  fill: #0b2834 !important;
+  stroke: #020c10 !important;
+}
+
+html.dark[data-color-theme="marine"] svg rect[fill="#1C2333"],
+html.dark[data-color-theme="marine"] svg rect[fill="#182032"] {
+  fill: #051820 !important;
+}
+
+html.dark[data-color-theme="marine"] svg rect[fill="#222B42"],
+html.dark[data-color-theme="marine"] svg rect[fill="#2B1E2A"] {
+  fill: #08242f !important;
+}
+
+html.dark[data-color-theme="marine"] svg path[stroke="#5B7CFA"] {
+  stroke: #38a3b6 !important;
+}
+
+html.dark[data-color-theme="marine"] svg path[stroke="#3B5BFE"] {
+  stroke: #42a5b8 !important;
+}
+
+html.dark[data-color-theme="marine"] svg circle[stroke="#161C2A"] {
+  stroke: #0b2530 !important;
+}
+
+/* --- MARINE LIGHT: Icons & Canvases --- */
+html.light[data-color-theme="marine"] aside svg [fill="#3E4F8F"],
+html.light[data-color-theme="marine"] aside svg [fill="#4A3B5E"],
+html.light[data-color-theme="marine"] aside svg [fill="#3E4A75"],
+html.light[data-color-theme="marine"] aside svg [fill="#2D3659"] {
+  fill: #9ac9d3 !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [fill="#5B7CFA"],
+html.light[data-color-theme="marine"] aside svg [fill="#5E72BA"],
+html.light[data-color-theme="marine"] aside svg [fill="#465896"],
+html.light[data-color-theme="marine"] aside svg [fill="#7D9BFF"],
+html.light[data-color-theme="marine"] aside svg [fill="#273363"] {
+  fill: #1a9cb8 !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [fill="#A6B0C3"],
+html.light[data-color-theme="marine"] aside svg [fill="#B8C0D2"],
+html.light[data-color-theme="marine"] aside svg [fill="#B6C0D4"],
+html.light[data-color-theme="marine"] aside svg [fill="#8894B0"],
+html.light[data-color-theme="marine"] aside svg [fill="#C5CDE0"],
+html.light[data-color-theme="marine"] aside svg [fill="#C4CCE0"] {
+  fill: #1d4a52 !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [fill="#FFFFFF"],
+html.light[data-color-theme="marine"] aside svg [fill="#F4F7FC"],
+html.light[data-color-theme="marine"] aside svg [fill="#F5F7FC"],
+html.light[data-color-theme="marine"] aside svg [fill="#CBD5F5"] {
+  fill: #0e434f !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [fill="#212735"] {
+  fill: #dff1f5 !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [stroke="#3E4F8F"],
+html.light[data-color-theme="marine"] aside svg [stroke="#5E72BA"],
+html.light[data-color-theme="marine"] aside svg [stroke="#5B7CFA"] {
+  stroke: #1a9cb8 !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [stroke="#A6B0C3"],
+html.light[data-color-theme="marine"] aside svg [stroke="#B6C0D4"],
+html.light[data-color-theme="marine"] aside svg [stroke="#C5CDE0"],
+html.light[data-color-theme="marine"] aside svg [stroke="#8F99B0"],
+html.light[data-color-theme="marine"] aside svg [stroke="#CBD5F5"] {
+  stroke: #1d4a52 !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [stroke="#FFFFFF"],
+html.light[data-color-theme="marine"] aside svg [stroke="#F4F7FC"],
+html.light[data-color-theme="marine"] aside svg [stroke="#DCE4FA"] {
+  stroke: #0e434f !important;
+}
+
+html.light[data-color-theme="marine"] aside svg [stroke="#212735"] {
+  stroke: #dff1f5 !important;
+}
+
+/* Marine Light Graph & Map Canvases */
+html.light[data-color-theme="marine"] [class*="bg-[#141A29]"],
+html.light[data-color-theme="marine"] [class*="bg-[#121828]"] {
+  background-color: #f5f9fa !important;
+  border-color: #b9d4db !important;
+}
+
+html.light[data-color-theme="marine"] [class*="bg-[#1C2333]"],
+html.light[data-color-theme="marine"] [class*="bg-[#1A2131]"],
+html.light[data-color-theme="marine"] [class*="bg-[#1B2130]"],
+html.light[data-color-theme="marine"] [class*="bg-[#1B2542]"] {
+  background-color: #ffffff !important;
+  border-color: #b9d4db !important;
+}
+
+html.light[data-color-theme="marine"] svg[style*="radial-gradient"] {
+  background-image: radial-gradient(#cbe0e5 1px, transparent 1px) !important;
+  background-color: #f5f9fa !important;
+}
+
+html.light[data-color-theme="marine"] svg path[fill="#2B3242"] {
+  fill: #d7e7eb !important;
+  stroke: #f5f9fa !important;
+}
+
+html.light[data-color-theme="marine"] svg rect[fill="#1C2333"],
+html.light[data-color-theme="marine"] svg rect[fill="#182032"] {
+  fill: #ffffff !important;
+}
+
+html.light[data-color-theme="marine"] svg rect[fill="#222B42"],
+html.light[data-color-theme="marine"] svg rect[fill="#2B1E2A"] {
+  fill: #dff1f5 !important;
+}
+
+html.light[data-color-theme="marine"] svg text[fill="#F4F6FA"] {
+  fill: #052127 !important;
+}
+
+html.light[data-color-theme="marine"] svg text[fill="#8E98AB"],
+html.light[data-color-theme="marine"] svg text[fill="#6F7D99"] {
+  fill: #55868f !important;
+}
+
+html.light[data-color-theme="marine"] svg circle[stroke="#161C2A"] {
+  stroke: #e8f1f3 !important;
+}
+
+/* --- SHADCN BLACK (MONO DARK): Icons & Canvases --- */
+html.dark[data-color-theme="mono"] aside svg [fill="#3E4F8F"],
+html.dark[data-color-theme="mono"] aside svg [fill="#4A3B5E"],
+html.dark[data-color-theme="mono"] aside svg [fill="#3E4A75"],
+html.dark[data-color-theme="mono"] aside svg [fill="#2D3659"] {
+  fill: #3f3f46 !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [fill="#5B7CFA"],
+html.dark[data-color-theme="mono"] aside svg [fill="#5E72BA"],
+html.dark[data-color-theme="mono"] aside svg [fill="#465896"],
+html.dark[data-color-theme="mono"] aside svg [fill="#7D9BFF"],
+html.dark[data-color-theme="mono"] aside svg [fill="#273363"] {
+  fill: #71717a !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [fill="#A6B0C3"],
+html.dark[data-color-theme="mono"] aside svg [fill="#B8C0D2"],
+html.dark[data-color-theme="mono"] aside svg [fill="#B6C0D4"],
+html.dark[data-color-theme="mono"] aside svg [fill="#8894B0"],
+html.dark[data-color-theme="mono"] aside svg [fill="#C5CDE0"],
+html.dark[data-color-theme="mono"] aside svg [fill="#C4CCE0"] {
+  fill: #d4d4d8 !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [fill="#FFFFFF"],
+html.dark[data-color-theme="mono"] aside svg [fill="#F4F7FC"],
+html.dark[data-color-theme="mono"] aside svg [fill="#F5F7FC"],
+html.dark[data-color-theme="mono"] aside svg [fill="#CBD5F5"] {
+  fill: #fafafa !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [fill="#212735"] {
+  fill: #09090b !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [stroke="#3E4F8F"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#5E72BA"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#5B7CFA"] {
+  stroke: #a1a1aa !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [stroke="#A6B0C3"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#B6C0D4"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#C5CDE0"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#8F99B0"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#CBD5F5"] {
+  stroke: #d4d4d8 !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [stroke="#FFFFFF"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#F4F7FC"],
+html.dark[data-color-theme="mono"] aside svg [stroke="#DCE4FA"] {
+  stroke: #fafafa !important;
+}
+
+html.dark[data-color-theme="mono"] aside svg [stroke="#212735"] {
+  stroke: #09090b !important;
+}
+
+/* Shadcn Black Graph & Map Canvases */
+html.dark[data-color-theme="mono"] [class*="bg-[#141A29]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#121828]"] {
+  background-color: #000000 !important;
+  border-color: #27272a !important;
+}
+
+html.dark[data-color-theme="mono"] [class*="bg-[#1C2333]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#1A2131]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#1B2130]"],
+html.dark[data-color-theme="mono"] [class*="bg-[#1B2542]"] {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+}
+
+html.dark[data-color-theme="mono"] svg[style*="radial-gradient"] {
+  background-image: radial-gradient(#27272a 1px, transparent 1px) !important;
+  background-color: #000000 !important;
+}
+
+html.dark[data-color-theme="mono"] svg path[fill="#2B3242"] {
+  fill: #27272a !important;
+  stroke: #09090b !important;
+}
+
+html.dark[data-color-theme="mono"] svg rect[fill="#1C2333"],
+html.dark[data-color-theme="mono"] svg rect[fill="#182032"] {
+  fill: #09090b !important;
+}
+
+html.dark[data-color-theme="mono"] svg rect[fill="#222B42"],
+html.dark[data-color-theme="mono"] svg rect[fill="#2B1E2A"] {
+  fill: #18181b !important;
+}
+
+html.dark[data-color-theme="mono"] svg path[stroke="#5B7CFA"],
+html.dark[data-color-theme="mono"] svg path[stroke="#3B5BFE"] {
+  stroke: #a1a1aa !important;
+}
+
+html.dark[data-color-theme="mono"] svg path[stroke="#D16B74"] {
+  stroke: #fafafa !important;
+}
+
+html.dark[data-color-theme="mono"] svg circle[stroke="#161C2A"] {
+  stroke: #18181b !important;
+}
+
+/* --- SHADCN WHITE (MONO LIGHT): Icons & Canvases --- */
+html.light[data-color-theme="mono"] aside svg [fill="#3E4F8F"],
+html.light[data-color-theme="mono"] aside svg [fill="#4A3B5E"],
+html.light[data-color-theme="mono"] aside svg [fill="#3E4A75"],
+html.light[data-color-theme="mono"] aside svg [fill="#2D3659"] {
+  fill: #d4d4d8 !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [fill="#5B7CFA"],
+html.light[data-color-theme="mono"] aside svg [fill="#5E72BA"],
+html.light[data-color-theme="mono"] aside svg [fill="#465896"],
+html.light[data-color-theme="mono"] aside svg [fill="#7D9BFF"],
+html.light[data-color-theme="mono"] aside svg [fill="#273363"] {
+  fill: #71717a !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [fill="#A6B0C3"],
+html.light[data-color-theme="mono"] aside svg [fill="#B8C0D2"],
+html.light[data-color-theme="mono"] aside svg [fill="#B6C0D4"],
+html.light[data-color-theme="mono"] aside svg [fill="#8894B0"],
+html.light[data-color-theme="mono"] aside svg [fill="#C5CDE0"],
+html.light[data-color-theme="mono"] aside svg [fill="#C4CCE0"] {
+  fill: #3f3f46 !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [fill="#FFFFFF"],
+html.light[data-color-theme="mono"] aside svg [fill="#F4F7FC"],
+html.light[data-color-theme="mono"] aside svg [fill="#F5F7FC"],
+html.light[data-color-theme="mono"] aside svg [fill="#CBD5F5"] {
+  fill: #09090b !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [fill="#212735"] {
+  fill: #f4f4f5 !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [stroke="#3E4F8F"],
+html.light[data-color-theme="mono"] aside svg [stroke="#5E72BA"],
+html.light[data-color-theme="mono"] aside svg [stroke="#5B7CFA"] {
+  stroke: #52525b !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [stroke="#A6B0C3"],
+html.light[data-color-theme="mono"] aside svg [stroke="#B6C0D4"],
+html.light[data-color-theme="mono"] aside svg [stroke="#C5CDE0"],
+html.light[data-color-theme="mono"] aside svg [stroke="#8F99B0"],
+html.light[data-color-theme="mono"] aside svg [stroke="#CBD5F5"] {
+  stroke: #3f3f46 !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [stroke="#FFFFFF"],
+html.light[data-color-theme="mono"] aside svg [stroke="#F4F7FC"],
+html.light[data-color-theme="mono"] aside svg [stroke="#DCE4FA"] {
+  stroke: #09090b !important;
+}
+
+html.light[data-color-theme="mono"] aside svg [stroke="#212735"] {
+  stroke: #f4f4f5 !important;
+}
+
+/* Shadcn White Graph & Map Canvases */
+html.light[data-color-theme="mono"] [class*="bg-[#141A29]"],
+html.light[data-color-theme="mono"] [class*="bg-[#121828]"] {
+  background-color: #fafafa !important;
+  border-color: #e4e4e7 !important;
+}
+
+html.light[data-color-theme="mono"] [class*="bg-[#1C2333]"],
+html.light[data-color-theme="mono"] [class*="bg-[#1A2131]"],
+html.light[data-color-theme="mono"] [class*="bg-[#1B2130]"],
+html.light[data-color-theme="mono"] [class*="bg-[#1B2542]"] {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+}
+
+html.light[data-color-theme="mono"] svg[style*="radial-gradient"] {
+  background-image: radial-gradient(#d4d4d8 1px, transparent 1px) !important;
+  background-color: #fafafa !important;
+}
+
+html.light[data-color-theme="mono"] svg path[fill="#2B3242"] {
+  fill: #e4e4e7 !important;
+  stroke: #fafafa !important;
+}
+
+html.light[data-color-theme="mono"] svg rect[fill="#1C2333"],
+html.light[data-color-theme="mono"] svg rect[fill="#182032"] {
+  fill: #ffffff !important;
+}
+
+html.light[data-color-theme="mono"] svg rect[fill="#222B42"],
+html.light[data-color-theme="mono"] svg rect[fill="#2B1E2A"] {
+  fill: #f4f4f5 !important;
+}
+
+html.light[data-color-theme="mono"] svg text[fill="#F4F6FA"] {
+  fill: #09090b !important;
+}
+
+html.light[data-color-theme="mono"] svg text[fill="#8E98AB"],
+html.light[data-color-theme="mono"] svg text[fill="#6F7D99"] {
+  fill: #71717a !important;
+}
+
+html.light[data-color-theme="mono"] svg circle[stroke="#161C2A"] {
+  stroke: #f4f4f5 !important;
 }
 
 @layer base {
@@ -56,23 +1337,34 @@
   }
 }
 
-/* Subtle dark scrollbar matching dashboard canvas */
+/* Theme-aware minimal scrollbar: compact floating thumb only, no track tray */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0d1323;
+  background: transparent !important;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #283044;
-  border-radius: 3px;
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #38435e;
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 @keyframes threatVectorFlow {
@@ -109,4 +1401,119 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: threatNodeRadar 1.5s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+}
+
+/* Force ALL sidebar icons (including lower Threat Intel tabs) to adapt cleanly per color theme */
+html[data-color-theme="mono"] aside nav svg {
+  filter: grayscale(1) contrast(1.08) !important;
+}
+
+/* Strip original hues first with grayscale(1) so Marine icons are strictly marine teal + white (no red tint) */
+html.dark[data-color-theme="marine"] aside nav svg {
+  filter: grayscale(1) brightness(1.12) sepia(0.38) hue-rotate(145deg) saturate(1.45) !important;
+}
+
+html.light[data-color-theme="marine"] aside nav svg {
+  filter: grayscale(1) brightness(0.88) sepia(0.48) hue-rotate(145deg) saturate(1.6) !important;
+}
+
+/* Unify primary buttons, active chips & accent badges in Gradient theme to the exact main gradient */
+html[data-color-theme="gradient"] .bg-primary:not([data-severity]) {
+  background-image: linear-gradient(135deg, #3b5bfe 0%, #745aa1 55%, #d16b74 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+html[data-color-theme="gradient"] [class*="bg-[#364EE4]"]:not([data-severity]),
+html[data-color-theme="gradient"] [class*="bg-[#3D62F5]"]:not([data-severity]) {
+  background-image: linear-gradient(135deg, #3b5bfe 0%, #745aa1 55%, #d16b74 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+/* Hide unwanted horizontal scrollbars across sidebars and application shell */
+html,
+body {
+  overflow-x: hidden;
+}
+
+aside,
+aside nav {
+  overflow-x: hidden !important;
+}
+
+::-webkit-scrollbar:horizontal {
+  display: none !important;
+  height: 0 !important;
+}
+
+:root {
+  --chart-1: oklch(0.585 0.233 277.117);
+  --chart-2: oklch(0.852 0.199 91.936);
+  --chart-3: oklch(0.459 0.156 302.679);
+  --chart-4: oklch(0.56 0.021 213.5);
+  --chart-5: oklch(0 0 0);
+  --chart-positive: oklch(0.696 0.17 162.48);
+  --chart-negative: oklch(0.637 0.237 25.331);
+  --chart-background: oklch(1 0 0);
+  --chart-foreground: oklch(0.145 0.004 285);
+  --chart-foreground-muted: oklch(0.55 0.014 260);
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+  --chart-crosshair: oklch(0.4 0.1828 274.34);
+  --chart-grid: oklch(0.9 0 0);
+  --chart-brush-border: var(--chart-grid);
+  --chart-tooltip-background: var(--popover);
+  --chart-tooltip-foreground: var(--popover-foreground);
+  --chart-tooltip-muted: var(--muted-foreground);
+  --chart-marker-background: oklch(0.97 0.005 260);
+  --chart-marker-border: oklch(0.85 0.01 260);
+  --chart-marker-foreground: oklch(0.3 0.01 260);
+  --chart-label: oklch(0.45 0.01 260);
+  --chart-scale-mix: oklch(1 0 0);
+  --chart-scale-01: oklch(0.922 0 0);
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
+  --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
+  --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
+  --chart-scale-05: var(--chart-1);
+  --chart-scale-pattern-color: oklch(1 0 0);
+  --chart-indicator-color: oklch(0.21 0.006 285);
+  --chart-indicator-secondary-color: oklch(0.913 0 0);
+  --chart-marker-badge-background: oklch(0 0 0);
+  --chart-marker-badge-foreground: oklch(0.84 0 0);
+  --chart-segment-background: oklch(0.756 0 0 / 0.06);
+  --chart-segment-line: oklch(0.5 0 0 / 0.25);
+}
+
+.dark {
+  --chart-1: oklch(0.585 0.233 277.117);
+  --chart-2: oklch(0.852 0.199 91.936);
+  --chart-3: oklch(0.459 0.156 302.679);
+  --chart-4: oklch(0.56 0.021 213.5);
+  --chart-5: oklch(1 0 0);
+  --chart-positive: oklch(0.765 0.177 163.223);
+  --chart-negative: oklch(0.704 0.191 22.216);
+  --chart-background: oklch(0.145 0 0);
+  --chart-foreground: oklch(0.45 0 0);
+  --chart-foreground-muted: oklch(0.65 0.01 260);
+  --chart-crosshair: oklch(0.45 0 0);
+  --chart-grid: oklch(0.25 0 0);
+  --chart-brush-border: var(--chart-grid);
+  --chart-marker-background: oklch(0.25 0.01 260);
+  --chart-marker-border: oklch(0.4 0.01 260);
+  --chart-marker-foreground: oklch(0.9 0 0);
+  --chart-label: oklch(0.75 0.01 260);
+  --chart-scale-mix: oklch(0.25 0 0);
+  --chart-scale-01: oklch(0.3 0 0);
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
+  --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
+  --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
+  --chart-scale-05: var(--chart-1);
+  --chart-scale-pattern-color: oklch(0.145 0 0);
+  --chart-indicator-color: oklch(1 0 0);
+  --chart-indicator-secondary-color: oklch(0.145 0 0);
+  --chart-marker-badge-background: oklch(1 0 0);
+  --chart-marker-badge-foreground: oklch(0.15 0 0);
+  --chart-segment-background: oklch(0.41 0.0127 248.14 / 0.25);
+  --chart-segment-line: oklch(1 0 0 / 0.25);
 }

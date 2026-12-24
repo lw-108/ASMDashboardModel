@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { Download, Search, X, ZoomIn, ZoomOut } from "lucide-react"
 import { ASM_SERVICES, type AsmServiceRecord, type AsmServiceScreenshot } from "@/data/asmData"
+import { AssetFullDetail } from "@/components/AssetFullDetail"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
+import { TechIcon } from "@/components/TechIcon"
 import {
   DEFAULT_ACTIVE_FILTERS,
   UnifiedCascadeFilter,
@@ -156,17 +158,24 @@ export function AssetsPanel() {
   const [activeTab, setActiveTab] = useState<AssetSubTab>("Services")
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useState<ActiveFilterMap>(DEFAULT_ACTIVE_FILTERS)
+  const [selectedAsset, setSelectedAsset] = useState<AsmServiceRecord | null>(null)
+  const [fullPageAsset, setFullPageAsset] = useState<AsmServiceRecord | null>(null)
   const [lightboxShot, setLightboxShot] = useState<AsmServiceRecord | null>(null)
   const [shotZoom, setShotZoom] = useState<number>(1)
 
   useEffect(() => {
-    if (!lightboxShot) return
+    if (!lightboxShot && !selectedAsset) return
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxShot(null)
+      if (e.key !== "Escape") return
+      if (lightboxShot) {
+        setLightboxShot(null)
+      } else {
+        setSelectedAsset(null)
+      }
     }
     window.addEventListener("keydown", handleEsc)
     return () => window.removeEventListener("keydown", handleEsc)
-  }, [lightboxShot])
+  }, [lightboxShot, selectedAsset])
 
   const openScreenshotDialog = (record: AsmServiceRecord) => {
     if (!record.screenshot) return
@@ -652,9 +661,10 @@ export function AssetsPanel() {
                   e.stopPropagation()
                   setSearch(tech)
                 }}
-                className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] px-1.5 py-[1.5px] text-[10.5px] text-[#DCE2EE] transition-colors hover:border-[#85A5C8] hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/[0.08] bg-[#161C2A] px-1.5 py-[1.5px] text-[10.5px] text-[#DCE2EE] transition-colors hover:border-[#85A5C8] hover:text-white"
               >
-                {tech}
+                <TechIcon name={tech} className="h-3 w-3 shrink-0" />
+                <span>{tech}</span>
               </button>
             ))}
           </div>
@@ -781,6 +791,14 @@ export function AssetsPanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
+      {fullPageAsset ? (
+        <AssetFullDetail
+          asset={fullPageAsset}
+          onBack={() => setFullPageAsset(null)}
+          onOpenScreenshot={openScreenshotDialog}
+        />
+      ) : (
+        <>
       {/* Pinned Header + Export Buttons */}
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
         <div>
@@ -864,6 +882,7 @@ export function AssetsPanel() {
             data={filteredServices}
             columns={serviceColumns}
             getRowKey={(row) => row.id}
+            onRowClick={(row) => setSelectedAsset(row)}
           />
         </>
       )}
@@ -1225,6 +1244,297 @@ export function AssetsPanel() {
           </div>
         </div>
       )}
+
+        </>
+      )}
+
+      {/* Asset Right Slide-Over Detail Panel */}
+      {selectedAsset && (() => {
+        const asset = selectedAsset
+        const isHttps = asset.port === 443 || asset.port === 8443 || asset.bannerChip?.toLowerCase().includes("https")
+        const webAddress = `${isHttps ? "https" : "http"}://${asset.host}${asset.port === 80 || asset.port === 443 ? "" : `:${asset.port}`}`
+        const tlsStatus = !asset.certificate
+          ? "None"
+          : asset.certificate.daysLeft <= 0
+            ? "Expired"
+            : asset.certificate.daysLeft < 30
+              ? "Expiring"
+              : "Valid"
+        const certEndDate = asset.certificate
+          ? new Date(Date.UTC(2026, 11, 23 + asset.certificate.daysLeft)).toLocaleDateString("en-US", {
+              month: "short",
+              day: "2-digit",
+              year: "numeric",
+              timeZone: "UTC",
+            })
+          : "—"
+        const shot = asset.screenshot
+        const isShotLight = shot?.theme === "light"
+        const isShotConsole = shot?.theme === "console"
+
+        return (
+          <div className="fixed inset-0 z-40 flex justify-end">
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
+              onClick={() => setSelectedAsset(null)}
+            />
+
+            {/* Slide-Over Drawer */}
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Details for ${asset.host}:${asset.port}`}
+              className="relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-border bg-card text-foreground shadow-2xl animate-in slide-in-from-right-4 duration-200"
+            >
+              {/* Sticky Header */}
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+                <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+                  {asset.host}:{asset.port}
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close asset details"
+                  onClick={() => setSelectedAsset(null)}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Scrollable Sections */}
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+                {/* General Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    General
+                  </div>
+                  <div className="space-y-2.5 p-4 text-[12.5px]">
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Host</span>
+                      <span className="truncate font-medium text-foreground">{asset.host}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">HTTP status</span>
+                      <span>
+                        {asset.statusCode ? (
+                          <StatusCodePill code={asset.statusCode} />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">IP addresses</span>
+                      <span className="font-medium tabular-nums text-foreground">{asset.ip}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Title</span>
+                      <span className="truncate font-medium text-foreground">{asset.title || "—"}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Web server</span>
+                      <span className="font-medium text-foreground">
+                        {asset.webServer || asset.technologies[0] || "—"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">TLS certificate</span>
+                      <span className="font-medium text-foreground">{tlsStatus}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Last seen</span>
+                      <span className="font-medium tabular-nums text-foreground">{asset.time}</span>
+                    </div>
+
+                    {/* Screenshot Preview */}
+                    {shot && (
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          onClick={() => openScreenshotDialog(asset)}
+                          title={`Screenshot of ${asset.host}:${asset.port} — click to zoom`}
+                          className={`group relative flex h-[196px] w-full cursor-zoom-in flex-col overflow-hidden rounded-[6px] border border-border text-left transition-all hover:border-primary ${
+                            isShotLight ? "bg-[#F4F6FA]" : isShotConsole ? "bg-[#0F1523]" : "bg-[#192030]"
+                          }`}
+                        >
+                          <div
+                            className={`flex h-6 shrink-0 items-center gap-1.5 border-b px-3 ${
+                              isShotLight
+                                ? "border-[#E2E8F0] bg-[#E8EDF4]"
+                                : "border-white/[0.06] bg-[#121726]"
+                            }`}
+                          >
+                            <span className="h-2 w-2 rounded-full bg-[#D16B74]/85" />
+                            <span className="h-2 w-2 rounded-full bg-[#E0975C]/85" />
+                            <span className="h-2 w-2 rounded-full bg-[#4CD4A9]/85" />
+                            <span
+                              className={`ml-2 truncate text-[10px] ${
+                                isShotLight ? "text-[#475569]" : "text-[#8B95AA]"
+                              }`}
+                            >
+                              {shot.urlBar}
+                            </span>
+                          </div>
+                          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+                            <span
+                              className={`text-[10px] font-medium uppercase tracking-wider ${
+                                isShotLight ? "text-[#3B5BFE]" : "text-[#85A5C8]"
+                              }`}
+                            >
+                              {shot.brand}
+                            </span>
+                            <div
+                              className={`mt-1.5 text-[24px] font-semibold tracking-tight ${
+                                isShotLight
+                                  ? "text-[#1E293B]/60"
+                                  : isShotConsole
+                                    ? "text-[#7D9BFF]"
+                                    : "text-[#F4F6FA]"
+                              }`}
+                            >
+                              {shot.title}
+                            </div>
+                            <div
+                              className={`mt-1 max-w-xs text-[11px] ${
+                                isShotLight ? "text-[#64748B]" : "text-[#94A3B8]"
+                              }`}
+                            >
+                              {shot.subtitle}
+                            </div>
+                          </div>
+                          <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
+                            <ZoomIn className="h-3 w-3" />
+                            Zoom
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Network Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    Network
+                  </div>
+                  <div className="space-y-2.5 p-4 text-[12.5px]">
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Port</span>
+                      <span className="font-medium tabular-nums text-foreground">{asset.port}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Protocol</span>
+                      <span className="font-medium text-foreground">{asset.protocol}</span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Service</span>
+                      <span className="font-medium text-foreground">
+                        {asset.bannerChip || `${isHttps ? "https" : "http"} ${asset.webServer || asset.protocol}`}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                      <span className="text-muted-foreground">Web address</span>
+                      <a
+                        href={webAddress}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="truncate font-medium text-primary hover:underline"
+                      >
+                        {webAddress}
+                      </a>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Certificate Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    Certificate
+                  </div>
+                  {asset.certificate ? (
+                    <div className="space-y-2.5 p-4 text-[12.5px]">
+                      <div className="grid grid-cols-[118px_1fr] items-start gap-2">
+                        <span className="text-muted-foreground">Issuer</span>
+                        <span className="font-medium text-foreground">{asset.certificate.issuer}</span>
+                      </div>
+                      <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                        <span className="text-muted-foreground">Names</span>
+                        <span className="truncate font-medium text-foreground">{asset.certificate.subject}</span>
+                      </div>
+                      <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                        <span className="text-muted-foreground">Ends</span>
+                        <span className="font-medium tabular-nums text-foreground">{certEndDate}</span>
+                      </div>
+                      <div className="grid grid-cols-[118px_1fr] items-center gap-2">
+                        <span className="text-muted-foreground">Days left</span>
+                        <span className="font-medium tabular-nums text-foreground">{asset.certificate.daysLeft}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 text-[12.5px] text-muted-foreground">
+                      No TLS certificate detected for this service.
+                    </div>
+                  )}
+                </section>
+
+                {/* Technologies Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    Technologies
+                  </div>
+                  <div className="p-4">
+                    {asset.technologies.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {asset.technologies.map((tech) => (
+                          <span
+                            key={tech}
+                            className="inline-flex items-center gap-1.5 rounded-[5px] border border-border bg-muted/60 px-2.5 py-1 text-[11.5px] font-medium text-foreground"
+                          >
+                            <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
+                            <span>{tech}</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[12.5px] text-muted-foreground">—</span>
+                    )}
+                  </div>
+                </section>
+
+                {/* DNS Records Card */}
+                <section className="overflow-hidden rounded-[8px] border border-border bg-card">
+                  <div className="border-b border-border px-4 py-2.5 text-[12.5px] font-semibold text-foreground">
+                    DNS records
+                  </div>
+                  <div className="flex items-center gap-3 p-4 text-[12.5px]">
+                    <span className="inline-flex min-w-[26px] items-center justify-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                      {asset.dnsType}
+                    </span>
+                    <span className="truncate font-medium tabular-nums text-foreground">
+                      {asset.dnsValue}
+                    </span>
+                  </div>
+                </section>
+              </div>
+
+              {/* Sticky Footer */}
+              <div className="flex shrink-0 items-center justify-end border-t border-border bg-card px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAsset(null)
+                    setFullPageAsset(asset)
+                  }}
+                  className="inline-flex items-center justify-center rounded-[6px] bg-primary px-4 py-2 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  View full page
+                </button>
+              </div>
+            </aside>
+          </div>
+        )
+      })()}
 
       {/* Screenshot Zoom-In Dialog Box */}
       {lightboxShot && lightboxShot.screenshot && (() => {

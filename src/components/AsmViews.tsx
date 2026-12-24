@@ -1,13 +1,11 @@
 import { useState } from "react"
 import {
-  ASM_ASK_PRESETS,
   ASM_CHANGES,
   ASM_ENGINES,
   ASM_EXPOSURE_VECTORS,
   ASM_FINDINGS,
   ASM_INTEGRATIONS,
   ASM_JOBS,
-  ASM_PLAN,
   ASM_REPORTS,
   ASM_SCANS,
   ASM_SECURITY_SCORE,
@@ -21,24 +19,23 @@ import {
   PostureTrendChart,
   SecurityScoreGauge,
 } from "@/components/Charts"
+import { AskAiChat } from "@/components/AskAiChat"
 import { AssetsPanel } from "@/components/AssetsPanel"
+import { ChangesPanel } from "@/components/ChangesPanel"
 import { DataTable } from "@/components/DataTable"
 import { FindingsPanel } from "@/components/FindingsPanel"
 import { ExposureVectorIcon } from "@/components/icons"
+import { PlanPanel } from "@/components/PlanPanel"
 import { TargetsPanel } from "@/components/TargetsPanel"
 import { TopologyPanel } from "@/components/TopologyPanel"
 import { UrlsPanel } from "@/components/UrlsPanel"
 
 function SeverityPill({ severity }: { severity: Severity }) {
-  const styles: Record<Severity, string> = {
-    Critical: "border-[#4D2C36] bg-[#2D1D26] text-[#D16B74]",
-    High: "border-[#543A28] bg-[#2E2219] text-[#E0975C]",
-    Medium: "border-[#2D3D6B] bg-[#182342] text-[#7D9BFF]",
-    Low: "border-[#1C3554] bg-[#132238] text-[#4C92D4]",
-    Info: "border-[#2D3548] bg-[#1C2230] text-[#98A0B2]",
-  }
   return (
-    <span className={`inline-flex items-center rounded-[3px] border px-2 py-[2px] text-[11px] font-medium ${styles[severity]}`}>
+    <span
+      data-severity={severity}
+      className="inline-flex items-center rounded-[4px] border px-2 py-[2px] text-[11px] font-medium"
+    >
       {severity}
     </span>
   )
@@ -333,88 +330,11 @@ export function AsmDashboardView({ onNavigate }: { onNavigate: (id: string) => v
   )
 }
 
-/* 2. Ask (AI ASM & Threat Analyst) */
+/* 2. Ask (AI Security Chat) */
 export function AsmAskView() {
-  const [selectedPromptIdx, setSelectedPromptIdx] = useState(0)
-  const [query, setQuery] = useState("")
-  const [customAnswer, setCustomAnswer] = useState<string | null>(null)
-
-  const active = ASM_ASK_PRESETS[selectedPromptIdx]
-
-  const handleAsk = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!query.trim()) return
-    setCustomAnswer(
-      `Analyzed 4,812 discovered assets, 147 active findings, and 15 tracked threat actors for "${query.trim()}": Highest priority exposure remains vpn.eu.acme-fin.com (CVE-2024-3400, CVSS 10.0) and staging-db-02.paybridge-eu.io (exposed PostgreSQL 5432). Immediate mitigation cuts critical external exposure by 43%.`
-    )
-  }
-
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Ask Acme AI"
-        subtitle="Natural-language interrogation across your external attack surface inventory, CVEs, and threat intelligence"
-        rightBadge="Context: 4,812 Assets · 147 Findings · 15 Actors"
-      />
-
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-
-      <form onSubmit={handleAsk} className="flex gap-3">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ask about exposed ports, shadow IT, CVEs exploited by tracked APTs, or score changes..."
-          className="flex-1 rounded-[6px] border border-[#35394A] bg-[#212735] px-4 py-3 text-[13.5px] text-[#F2F5FA] placeholder-[#7B8498] focus:border-[#5B7CFA] focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="rounded-[6px] bg-[#364EE4] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-[#445DF2]"
-        >
-          Analyze
-        </button>
-      </form>
-
-      <div className="flex flex-wrap gap-2">
-        {ASM_ASK_PRESETS.map((p, idx) => (
-          <button
-            key={p.prompt}
-            type="button"
-            onClick={() => {
-              setSelectedPromptIdx(idx)
-              setCustomAnswer(null)
-            }}
-            className={`rounded-[4px] border px-3 py-1.5 text-[12px] transition-colors ${
-              selectedPromptIdx === idx && !customAnswer
-                ? "border-[#5B7CFA] bg-[#1C2847] text-[#F2F5FA]"
-                : "border-white/[0.06] bg-[#212735] text-[#98A0B2] hover:text-white"
-            }`}
-          >
-            {p.prompt}
-          </button>
-        ))}
-      </div>
-
-      <div className="rounded-[6px] border border-white/[0.05] bg-[#212735] p-5">
-        <div className="text-[11px] tracking-wider text-[#85A5C8] uppercase">Intelligence Synthesis</div>
-        <h3 className="mt-1.5 text-[15.5px] font-medium text-[#F4F6FA]">
-          {customAnswer ? query : active.prompt}
-        </h3>
-        <p className="mt-3 text-[13.5px] leading-[1.6] text-[#C4C9D6]">
-          {customAnswer ?? active.answer}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.05] pt-3">
-          <span className="text-[11.5px] text-[#838C9E]">Referenced Assets:</span>
-          {active.referencedAssets.map((a) => (
-            <span
-              key={a}
-              className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11.5px] text-[#4C92D4]"
-            >
-              {a}
-            </span>
-          ))}
-        </div>
-      </div>
-      </div>
+    <div className="flex h-full min-h-0 flex-col">
+      <AskAiChat />
     </div>
   )
 }
@@ -555,35 +475,7 @@ export function AsmExposureView({ onNavigate }: { onNavigate?: (navId: string) =
 
 /* 9. Changes */
 export function AsmChangesView() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Surface Changes & Drift Log"
-        subtitle="Real-time changelog of newly spun-up assets, newly opened ports, certificate expirations, and decommissions"
-        rightBadge="Last 7 Days · 93 Added / 44 Removed"
-      />
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-        {ASM_CHANGES.map((c) => (
-          <div key={c.id} className="flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <SeverityPill severity={c.severity} />
-                <span className="rounded-[3px] bg-[#161C2A] px-2 py-0.5 text-[11px] font-medium text-[#85A5C8]">
-                  {c.changeType}
-                </span>
-                <span className="text-[14px] font-medium text-[#F4F6FA]">{c.asset}</span>
-              </div>
-              <p className="mt-1.5 text-[12.5px] text-[#BCC3D1]">{c.detail}</p>
-            </div>
-            <div className="text-right text-[11.5px] text-[#838C9E]">
-              <div>Target: {c.target}</div>
-              <div className="mt-0.5">{c.timestamp}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+  return <ChangesPanel />
 }
 
 /* 10. Report & Export */
@@ -832,64 +724,5 @@ export function AsmIntegrationsView() {
 
 /* 15. Plan */
 export function AsmPlanView() {
-  const assetPct = Math.round((ASM_PLAN.assetsUsed / ASM_PLAN.assetsLimit) * 100)
-  const targetPct = Math.round((ASM_PLAN.targetsUsed / ASM_PLAN.targetsLimit) * 100)
-  const apiPct = Math.round((ASM_PLAN.apiCallsUsed / ASM_PLAN.apiCallsLimit) * 100)
-
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <SectionHeading
-        title="Subscription & Plan"
-        subtitle="Organization licensing, asset discovery quotas, API rate limits, and active intelligence entitlements"
-        rightBadge={ASM_PLAN.contractId}
-      />
-
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-      <div className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] text-[#85A5C8]">Active License Tier</div>
-            <h2 className="text-[19px] font-medium text-[#F4F6FA]">{ASM_PLAN.tier}</h2>
-          </div>
-          <div className="text-right text-[12px] text-[#98A0B2]">
-            <div>Renewal: <span className="text-[#EEF1F7]">{ASM_PLAN.renewalDate}</span></div>
-            <div>Telemetry Retention: <span className="text-[#EEF1F7]">{ASM_PLAN.retentionDays} days</span></div>
-          </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {[
-            { label: "Monitored External Assets", used: ASM_PLAN.assetsUsed.toLocaleString(), max: ASM_PLAN.assetsLimit.toLocaleString(), pct: assetPct },
-            { label: "Seed Targets", used: ASM_PLAN.targetsUsed, max: ASM_PLAN.targetsLimit, pct: targetPct },
-            { label: "Monthly API Requests", used: ASM_PLAN.apiCallsUsed.toLocaleString(), max: ASM_PLAN.apiCallsLimit.toLocaleString(), pct: apiPct },
-          ].map((q) => (
-            <div key={q.label} className="rounded-[4px] bg-[#161C2A] p-3.5">
-              <div className="text-[11.5px] text-[#838C9E]">{q.label}</div>
-              <div className="mt-1 text-[16px] font-semibold tabular-nums text-[#F4F6FA]">
-                {q.used} <span className="text-[12px] font-normal text-[#838C9E]">/ {q.max}</span>
-              </div>
-              <div className="mt-2.5 h-[3px] w-full rounded-full bg-[#212735]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#364EE4] to-[#B56183]"
-                  style={{ width: `${q.pct}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {ASM_PLAN.modules.map((m) => (
-            <div key={m.name} className="flex items-center justify-between rounded-[4px] border border-white/[0.04] bg-[#161C2A] px-3.5 py-2.5 text-[12.5px]">
-              <span className="text-[#BCC3D1]">{m.name}</span>
-              <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11px] font-medium text-[#4C92D4]">
-                Active
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-      </div>
-    </div>
-  )
+  return <PlanPanel />
 }

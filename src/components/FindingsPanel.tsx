@@ -29,15 +29,11 @@ const DEFAULT_FINDINGS_FILTERS: FindingsFilterState = {
 }
 
 function SeverityPill({ severity }: { severity: Severity }) {
-  const styles: Record<Severity, string> = {
-    Critical: "border-[#4D2C36] bg-[#2D1D26] text-[#D16B74]",
-    High: "border-[#543A28] bg-[#2E2219] text-[#E0975C]",
-    Medium: "border-[#544A28] bg-[#2A2619] text-[#E3BA59]",
-    Low: "border-[#1C3554] bg-[#132238] text-[#4C92D4]",
-    Info: "border-[#2D3548] bg-[#1C2230] text-[#98A0B2]",
-  }
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-[1.5px] text-[11px] font-medium ${styles[severity]}`}>
+    <span
+      data-severity={severity}
+      className="inline-flex items-center rounded-full border px-2.5 py-[1.5px] text-[11px] font-medium"
+    >
       {severity}
     </span>
   )
@@ -413,16 +409,16 @@ export function FindingsPanel() {
                 onClick={() => setFState((prev) => ({ ...prev, severity: c.sev }))}
                 className={`rounded-[6px] border px-3 py-2.5 text-left transition-colors ${
                   isSelected
-                    ? "border-[#85A5C8] bg-[#283247]"
-                    : "border-white/[0.05] bg-[#212735] hover:border-white/[0.1]"
+                    ? "border-primary bg-accent ring-1 ring-primary/25"
+                    : "border-border bg-card hover:bg-muted/60"
                 }`}
               >
                 {c.sev ? (
                   <SeverityPill severity={c.sev} />
                 ) : (
-                  <span className="text-[12px] font-medium text-[#BCC3D1]">{c.label}</span>
+                  <span className="text-[12px] font-medium text-muted-foreground">{c.label}</span>
                 )}
-                <div className="mt-1.5 text-[20px] font-semibold tabular-nums text-[#F4F6FA]">
+                <div className="mt-1.5 text-[20px] font-semibold tabular-nums text-foreground">
                   {c.count}
                 </div>
               </button>

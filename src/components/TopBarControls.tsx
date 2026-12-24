@@ -5,18 +5,35 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
-  Command,
   CreditCard,
   Headphones,
   KeyRound,
   LogOut,
+  Moon,
+  Palette,
   Search,
   Settings,
   ShieldAlert,
+  Sun,
   X,
 } from "lucide-react"
 
 import { AcmeTechLogo, ClientAvatarIcon } from "@/components/icons"
+import { useTheme, type ColorTheme } from "@/components/theme-provider"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { ASM_FINDINGS, ASM_SERVICES, DISCOVERED_URLS } from "@/data/asmData"
 import { THREAT_COLUMNS } from "@/data/threatLandscape"
 
@@ -26,7 +43,7 @@ export interface TopBarProps {
   onNavigate: (navId: string) => void
 }
 
-type OpenMenu = "search" | "notifications" | "profile" | null
+type OpenMenu = "search" | "notifications" | null
 type SearchScope = "all" | "findings" | "assets" | "urls" | "actors"
 type NotifFilter = "all" | "critical" | "asm" | "ti"
 
@@ -101,6 +118,7 @@ const ORGS = [
 ]
 
 export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarProps) {
+  const { resolvedTheme, setTheme, colorTheme, setColorTheme } = useTheme()
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [searchScope, setSearchScope] = useState<SearchScope>("all")
@@ -229,7 +247,7 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
         }}
         className="flex items-center transition-opacity hover:opacity-90"
       >
-        <AcmeTechLogo />
+        <AcmeTechLogo colorTheme={colorTheme} />
       </button>
 
       {/* Right Interactive Search, Notifications, Profile Controls */}
@@ -250,9 +268,11 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
             <span className="hidden w-[168px] truncate text-left md:inline">
               {searchQuery ? searchQuery : "Search assets, CVEs, actors..."}
             </span>
-            <span className="hidden items-center gap-0.5 rounded-[3px] border border-white/[0.08] bg-[#0B1120] px-1.5 py-[1px] text-[10px] font-medium text-[#7B8498] lg:inline-flex">
-              <Command className="h-[10px] w-[10px]" />K
-            </span>
+            <kbd className="hidden items-center gap-0.5 rounded-[4px] border border-border bg-background px-1.5 py-[1px] font-sans text-[10px] font-medium text-muted-foreground lg:inline-flex">
+              <span>Ctrl</span>
+              <span className="opacity-60">+</span>
+              <span>K</span>
+            </kbd>
           </button>
 
           {openMenu === "search" && (
@@ -359,13 +379,16 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
           </button>
 
           {openMenu === "notifications" && (
-            <div className="absolute right-0 mt-2 w-[360px] overflow-hidden rounded-[6px] border border-[#35394A] bg-[#212735] shadow-2xl">
-              <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#161C2A] px-3.5 py-2.5">
+            <div className="absolute right-0 mt-2 w-[360px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl">
+              <div className="flex items-center justify-between border-b border-border bg-muted/60 px-3.5 py-2.5">
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="h-[15px] w-[15px] text-[#D16B74]" />
-                  <span className="text-[12.5px] font-medium text-[#F4F6FA]">Security Alerts</span>
+                  <ShieldAlert className="h-[15px] w-[15px] text-destructive" />
+                  <span className="text-[12.5px] font-medium text-foreground">Security Alerts</span>
                   {unreadCount > 0 && (
-                    <span className="rounded-[3px] border border-[#4D2C36] bg-[#2D1D26] px-1.5 py-[1px] text-[10px] font-medium text-[#D16B74]">
+                    <span
+                      data-severity="Critical"
+                      className="rounded-[4px] border px-1.5 py-[1px] text-[10px] font-medium"
+                    >
                       {unreadCount} Unread
                     </span>
                   )}
@@ -373,14 +396,14 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
                 <button
                   type="button"
                   onClick={markAllRead}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#85A5C8] transition-colors hover:text-white"
+                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <CheckCheck className="h-[13px] w-[13px]" />
                   Mark all read
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 border-b border-white/[0.05] px-3 py-1.5 text-[11px]">
+              <div className="flex items-center gap-1 border-b border-border bg-popover px-3 py-1.5 text-[11px]">
                 {(
                   [
                     { id: "all", label: "All" },
@@ -393,10 +416,10 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
                     key={tab.id}
                     type="button"
                     onClick={() => setNotifFilter(tab.id)}
-                    className={`rounded-[3px] px-2 py-0.5 transition-colors ${
+                    className={`rounded-[4px] px-2 py-0.5 transition-colors ${
                       notifFilter === tab.id
-                        ? "bg-[#364EE4] font-medium text-white"
-                        : "text-[#8D96A8] hover:bg-white/[0.05] hover:text-[#E2E8F5]"
+                        ? "bg-primary font-medium text-primary-foreground"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >
                     {tab.label}
@@ -404,58 +427,55 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
                 ))}
               </div>
 
-              <div className="max-h-[300px] divide-y divide-white/[0.04] overflow-y-auto">
+              <div className="max-h-[300px] divide-y divide-border overflow-y-auto bg-popover">
                 {filteredNotifications.map((n) => (
                   <button
                     key={n.id}
                     type="button"
                     onClick={() => handleOpenNotif(n)}
-                    className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-[#293142] ${
-                      n.unread ? "bg-[#1B2233]" : ""
+                    className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-accent ${
+                      n.unread ? "bg-muted/70" : "bg-popover"
                     }`}
                   >
                     <span
                       className={`mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ${
                         n.unread
                           ? n.severity === "Critical"
-                            ? "bg-[#D16B74]"
-                            : "bg-[#5B7CFA]"
+                            ? "bg-[#EF5350]"
+                            : n.severity === "High"
+                              ? "bg-[#F97316]"
+                              : "bg-[#3B82F6]"
                           : "bg-transparent"
                       }`}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`rounded-[3px] border px-1.5 py-[1px] text-[10px] font-medium ${
-                            n.severity === "Critical"
-                              ? "border-[#4D2C36] bg-[#2D1D26] text-[#D16B74]"
-                              : n.severity === "High"
-                                ? "border-[#543A28] bg-[#2E2219] text-[#E0975C]"
-                                : "border-[#1C3554] bg-[#132238] text-[#4C92D4]"
-                          }`}
+                          data-severity={n.severity}
+                          className="rounded-[4px] border px-1.5 py-[1px] text-[10px] font-medium"
                         >
                           {n.severity}
                         </span>
-                        <span className="text-[10.5px] text-[#7B8498]">{n.time}</span>
+                        <span className="text-[10.5px] text-muted-foreground">{n.time}</span>
                       </div>
-                      <div className="mt-1 text-[12px] leading-snug font-medium text-[#EEF1F7]">
+                      <div className="mt-1 text-[12px] leading-snug font-medium text-foreground">
                         {n.title}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-[#8D96A8]">{n.detail}</div>
+                      <div className="mt-0.5 text-[11px] text-muted-foreground">{n.detail}</div>
                     </div>
                   </button>
                 ))}
               </div>
 
-              <div className="flex items-center justify-between border-t border-white/[0.05] bg-[#161C2A] px-3.5 py-2 text-[11px]">
-                <span className="text-[#7B8498]">Streaming live perimeter telemetry</span>
+              <div className="flex items-center justify-between border-t border-border bg-muted/60 px-3.5 py-2 text-[11px]">
+                <span className="text-muted-foreground">Streaming live perimeter telemetry</span>
                 <button
                   type="button"
                   onClick={() => {
                     onNavigate("changes")
                     setOpenMenu(null)
                   }}
-                  className="font-medium text-[#85A5C8] hover:underline"
+                  className="font-medium text-foreground hover:underline"
                 >
                   Change log →
                 </button>
@@ -464,126 +484,231 @@ export function TopBarControls({ activeOrg, onOrgChange, onNavigate }: TopBarPro
           )}
         </div>
 
-        {/* Enhanced Profile & Organization Dropdown */}
-        <div className="relative">
-          <button
-            type="button"
+        {/* Official shadcn Profile & Theme Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
             aria-label="Account profile menu"
-            aria-expanded={openMenu === "profile"}
-            onClick={() => toggleMenu("profile")}
-            className={`flex h-[34px] items-center gap-2 rounded-[5px] border px-2 transition-colors ${
-              openMenu === "profile"
-                ? "border-[#5B7CFA] bg-[#161E34] text-white"
-                : "border-white/[0.06] bg-[#111829] text-[#BAC5D8] hover:border-white/[0.12] hover:text-white"
-            }`}
+            onClick={() => setOpenMenu(null)}
+            className="flex h-[34px] items-center gap-2 rounded-[5px] border border-white/[0.06] bg-[#111829] px-2 text-[#BAC5D8] transition-colors outline-none hover:border-white/[0.12] hover:text-white data-popup-open:border-ring data-popup-open:text-foreground"
           >
             <ClientAvatarIcon className="h-[22px] w-[22px] shrink-0" />
             <div className="hidden text-left leading-tight sm:block">
               <div className="text-[12px] font-medium text-[#F4F6FA]">Alex Mercer</div>
               <div className="text-[10px] text-[#7F8BA2]">Acme SecOps</div>
             </div>
-            <ChevronDown
-              className={`h-[13px] w-[13px] text-[#8E9AAF] transition-transform ${
-                openMenu === "profile" ? "rotate-180" : ""
-              }`}
-              strokeWidth={2}
-            />
-          </button>
+            <ChevronDown className="h-[13px] w-[13px] text-[#8E9AAF]" strokeWidth={2} />
+          </DropdownMenuTrigger>
 
-          {openMenu === "profile" && (
-            <div className="absolute right-0 mt-2 w-[285px] overflow-hidden rounded-[6px] border border-[#35394A] bg-[#212735] shadow-2xl">
-              {/* Analyst Identity Header */}
-              <div className="border-b border-white/[0.06] bg-[#161C2A] px-3.5 py-3">
-                <div className="flex items-center gap-2.5">
-                  <ClientAvatarIcon className="h-[32px] w-[32px] shrink-0" />
-                  <div className="min-w-0">
-                    <div className="truncate text-[13px] font-medium text-[#F4F6FA]">Alex Mercer</div>
-                    <div className="truncate text-[11px] text-[#838C9E]">a.mercer@acmetech.io</div>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="w-[276px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-2xl"
+          >
+            {/* Analyst Identity Header */}
+            <div className="mb-1 rounded-lg border border-border/60 bg-muted/60 px-3 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <ClientAvatarIcon className="h-[30px] w-[30px] shrink-0" />
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] font-medium text-foreground">
+                    Alex Mercer
+                  </div>
+                  <div className="truncate text-[11px] text-muted-foreground">
+                    a.mercer@acmetech.io
                   </div>
                 </div>
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[10.5px] font-medium text-[#4C92D4]">
-                  Principal ASM Lead · Okta MFA Active
-                </div>
               </div>
-
-              {/* Tenant / Scope Switcher */}
-              <div className="border-b border-white/[0.06] p-2">
-                <div className="px-2 py-1 text-[10px] font-semibold tracking-[0.06em] text-[#7B8498] uppercase">
-                  Organization Scope
-                </div>
-                {ORGS.map((org) => {
-                  const isCurrent = org.id === activeOrg
-                  return (
-                    <button
-                      key={org.id}
-                      type="button"
-                      onClick={() => {
-                        onOrgChange(org.id)
-                        setSessionNotice(null)
-                      }}
-                      className={`flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left text-[12px] transition-colors ${
-                        isCurrent
-                          ? "bg-[#2C3652] text-[#F4F6FA]"
-                          : "text-[#B6C0D4] hover:bg-white/[0.04]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Building2 className="h-[13.5px] w-[13.5px] text-[#85A5C8]" />
-                        <div>
-                          <div className="font-medium">{org.id}</div>
-                          <div className="text-[10px] text-[#7B8498]">{org.assets}</div>
-                        </div>
-                      </div>
-                      {isCurrent && <Check className="h-[14px] w-[14px] text-[#5B7CFA]" />}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* Quick Navigation Actions */}
-              <div className="p-2 text-[12px]">
-                {[
-                  { label: "Plan & Quotas", nav: "plan", Icon: CreditCard },
-                  { label: "Integrations & API Keys", nav: "integrations", Icon: KeyRound },
-                  { label: "Service Desk", nav: "service-desk", Icon: Headphones },
-                  { label: "Workspace Settings", nav: "settings", Icon: Settings },
-                ].map(({ label, nav, Icon }) => (
-                  <button
-                    key={nav}
-                    type="button"
-                    onClick={() => {
-                      onNavigate(nav)
-                      setOpenMenu(null)
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-left text-[#CBD3E3] transition-colors hover:bg-white/[0.05] hover:text-white"
-                  >
-                    <Icon className="h-[14px] w-[14px] text-[#85A5C8]" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Footer Session Control */}
-              <div className="border-t border-white/[0.06] bg-[#161C2A] px-3 py-2">
-                {sessionNotice ? (
-                  <div className="text-[11px] text-[#85A5C8]">{sessionNotice}</div>
-                ) : (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] text-[#7B8498]">SSO · Expires in 8h</span>
-                    <button
-                      type="button"
-                      onClick={() => setSessionNotice("Session token rotated & audit logged")}
-                      className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#D16B74] transition-colors hover:text-[#EA8B94]"
-                    >
-                      <LogOut className="h-[12.5px] w-[12.5px]" />
-                      Sign out
-                    </button>
-                  </div>
-                )}
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded border border-border bg-background/70 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+                Principal ASM Lead · Okta MFA Active
               </div>
             </div>
-          )}
-        </div>
+
+            {/* Theme Controls: Dark/Light Toggle + Inner Color Theme Dropdown */}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="px-2 py-1 text-[10px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                Appearance
+              </DropdownMenuLabel>
+
+              <DropdownMenuItem
+                closeOnClick={false}
+                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+                className="flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-[12.5px]"
+              >
+                <div className="flex items-center gap-2">
+                  {resolvedTheme === "dark" ? (
+                    <Moon className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <Sun className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span>{resolvedTheme === "dark" ? "Dark mode" : "Light mode"}</span>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex h-[18px] w-[32px] items-center rounded-full border border-border p-0.5 transition-colors ${
+                    resolvedTheme === "dark" ? "bg-primary justify-end" : "bg-muted justify-start"
+                  }`}
+                >
+                  <span className="h-3 w-3 rounded-full bg-background shadow-sm" />
+                </span>
+              </DropdownMenuItem>
+
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className="cursor-pointer rounded-lg px-2.5 py-2 text-[12.5px]">
+                  <Palette className="h-4 w-4 text-muted-foreground" />
+                  <span>Color theme</span>
+                  <span className="ml-auto mr-1 text-[11px] text-muted-foreground capitalize">
+                    {colorTheme === "mono"
+                      ? "B&W"
+                      : colorTheme === "marine"
+                        ? "Marine"
+                        : "Gradient"}
+                  </span>
+                </DropdownMenuSubTrigger>
+
+                <DropdownMenuSubContent
+                  sideOffset={6}
+                  className="w-[215px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-2xl"
+                >
+                  <DropdownMenuLabel className="px-2 py-1 text-[10px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    Select Color Theme
+                  </DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={colorTheme}
+                    onValueChange={(val) => setColorTheme(val as ColorTheme)}
+                  >
+                    <DropdownMenuRadioItem
+                      value="gradient"
+                      className="cursor-pointer rounded-lg py-2 pl-2.5 pr-8 text-[12.5px]"
+                    >
+                      <span
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/20"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #3B5BFE 0%, #745AA1 55%, #D16B74 100%)",
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="font-medium leading-tight">Primary Gradient</div>
+                        <div className="text-[10px] text-muted-foreground">
+                          Cobalt, violet &amp; rose
+                        </div>
+                      </div>
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem
+                      value="mono"
+                      className="cursor-pointer rounded-lg py-2 pl-2.5 pr-8 text-[12.5px]"
+                    >
+                      <span
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border border-border"
+                        style={{
+                          background: "linear-gradient(135deg, #09090b 50%, #fafafa 50%)",
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="font-medium leading-tight">Pure Black &amp; White</div>
+                        <div className="text-[10px] text-muted-foreground">
+                          Monochrome shadcn UI
+                        </div>
+                      </div>
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem
+                      value="marine"
+                      className="cursor-pointer rounded-lg py-2 pl-2.5 pr-8 text-[12.5px]"
+                    >
+                      <span
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#38A3B6]/40"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #020C10 0%, #1B7289 55%, #84D8E4 100%)",
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="font-medium leading-tight">Marine Foundations</div>
+                        <div className="text-[10px] text-muted-foreground">
+                          Deep teal &amp; marine cyan
+                        </div>
+                      </div>
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator className="my-1 bg-border/70" />
+
+            {/* Organization Scope Switcher */}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="px-2 py-1 text-[10px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                Organization Scope
+              </DropdownMenuLabel>
+              {ORGS.map((org) => {
+                const isCurrent = org.id === activeOrg
+                return (
+                  <DropdownMenuItem
+                    key={org.id}
+                    onClick={() => {
+                      onOrgChange(org.id)
+                      setSessionNotice(null)
+                    }}
+                    className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] ${
+                      isCurrent ? "bg-accent text-accent-foreground" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
+                      <div>
+                        <div className="font-medium leading-tight">{org.id}</div>
+                        <div className="text-[10px] text-muted-foreground">{org.assets}</div>
+                      </div>
+                    </div>
+                    {isCurrent && <Check className="h-3.5 w-3.5 text-foreground" />}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator className="my-1 bg-border/70" />
+
+            {/* Quick Navigation Actions */}
+            <DropdownMenuGroup>
+              {[
+                { label: "Plan & Quotas", nav: "plan", Icon: CreditCard },
+                { label: "Integrations & API Keys", nav: "integrations", Icon: KeyRound },
+                { label: "Service Desk", nav: "service-desk", Icon: Headphones },
+                { label: "Workspace Settings", nav: "settings", Icon: Settings },
+              ].map(({ label, nav, Icon }) => (
+                <DropdownMenuItem
+                  key={nav}
+                  onClick={() => onNavigate(nav)}
+                  className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[12px]"
+                >
+                  <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>{label}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator className="my-1 bg-border/70" />
+
+            {/* Footer Session Control */}
+            <div className="px-2.5 py-1.5">
+              {sessionNotice ? (
+                <div className="text-[11px] text-muted-foreground">{sessionNotice}</div>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] text-muted-foreground">SSO · Expires in 8h</span>
+                  <button
+                    type="button"
+                    onClick={() => setSessionNotice("Session token rotated & audit logged")}
+                    className="inline-flex items-center gap-1 text-[11.5px] font-medium text-destructive transition-opacity hover:opacity-80"
+                  >
+                    <LogOut className="h-3 w-3" />
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )

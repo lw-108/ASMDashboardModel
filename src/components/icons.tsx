@@ -1,21 +1,26 @@
 import type { SVGProps } from "react"
 
-export function AcmeTechLogo({ className = "" }: { className?: string }) {
+const THEME_LOGO_SRC: Record<"gradient" | "mono" | "marine", string> = {
+  gradient: "/Logogradient.svg",
+  mono: "/Logoshadcn.svg",
+  marine: "/Logomarine.svg",
+}
+
+export function AcmeTechLogo({
+  className = "",
+  colorTheme = "gradient",
+}: {
+  className?: string
+  colorTheme?: "gradient" | "mono" | "marine"
+}) {
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`} aria-label="Acme Tech">
-      <svg viewBox="0 0 28 28" fill="none" className="h-[24px] w-[24px] shrink-0" aria-hidden="true">
-        <defs>
-          <linearGradient id="acmeShieldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#3B5BFE" />
-            <stop offset="55%" stopColor="#745AA1" />
-            <stop offset="100%" stopColor="#D16B74" />
-          </linearGradient>
-        </defs>
-        <rect x="2" y="2" width="24" height="24" rx="6" fill="url(#acmeShieldGrad)" />
-        <rect x="2.5" y="2.5" width="23" height="23" rx="5.5" stroke="#FFFFFF" strokeOpacity="0.18" strokeWidth="1" />
-        <path d="M14 6.5L21 20.5H17.6L16.1 17.3H11.9L10.4 20.5H7L14 6.5Z" fill="#F4F7FC" />
-        <path d="M14 11.4L12.7 14.7H15.3L14 11.4Z" fill="url(#acmeShieldGrad)" />
-      </svg>
+      <img
+        src={THEME_LOGO_SRC[colorTheme]}
+        alt=""
+        className="h-[24px] w-[24px] shrink-0 rounded-[6px]"
+        aria-hidden="true"
+      />
       <div className="flex items-baseline gap-1.5 leading-none">
         <span className="text-[16px] font-semibold tracking-[0.04em] text-[#FFFFFF]">ACME</span>
         <span className="text-[15px] font-normal tracking-[0.06em] text-[#85A5C8]">TECH</span>
@@ -549,12 +554,39 @@ export function SidebarSettingsIcon({ active, className = "h-[24px] w-[24px]" }:
 export function SidebarCollapseIcon({ collapsed }: { collapsed: boolean }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className="h-[20px] w-[20px]">
-      <rect x="3" y="4" width="18" height="16" rx="3" fill="#2A3244" stroke="#6E7B94" strokeWidth="1.3" />
-      <rect x="4.2" y="5.2" width="5" height="13.6" rx="1.6" fill="#4B66CC" />
+      <rect
+        x="3"
+        y="4"
+        width="18"
+        height="16"
+        rx="3"
+        style={{ fill: "var(--muted)", stroke: "var(--border)" }}
+        strokeWidth="1.3"
+      />
+      <rect
+        x="4.2"
+        y="5.2"
+        width="5"
+        height="13.6"
+        rx="1.6"
+        style={{ fill: "var(--primary)" }}
+      />
       {collapsed ? (
-        <path d="M12.5 9L15.5 12L12.5 15" stroke="#DCE4F6" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M12.5 9L15.5 12L12.5 15"
+          style={{ stroke: "var(--foreground)" }}
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       ) : (
-        <path d="M15.5 9L12.5 12L15.5 15" stroke="#DCE4F6" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M15.5 9L12.5 12L15.5 15"
+          style={{ stroke: "var(--foreground)" }}
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       )}
     </svg>
   )

@@ -1,0 +1,254 @@
+/**
+ * Design tokens — single source of truth aligned with Penpot `00 — Foundations`.
+ * Primitives (`--white`, `--marine-*`) feed the semantic Theme / Light (`:root`)
+ * and Theme / Dark (`.dark`) layers, plus Spacing, Radius, Padding, and Size tokens.
+ */
+
+:root {
+  /* ---- Typography ---- */
+  --font-family-base: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* ---- Primitives: White & Marine (named by Foundation role for quick identification) ---- */
+  --white: #FFFFFF;
+
+  /* Light-role Marine Primitives */
+  --marine-light-hover: #F8FCFD;              /* marine/10 */
+  --marine-light-canvas: #F5F9FA;             /* marine/20 */
+  --marine-light-subtle: #F4F8FA;             /* marine/25 */
+  --marine-light-active: #F0F7F9;             /* marine/30 */
+  --marine-light-chart-grid: #F0F6F7;         /* marine/35 */
+  --marine-light-divider: #EDF3F5;            /* marine/40 */
+  --marine-light-chart-track: #E8F1F3;        /* marine/50 */
+  --marine-light-hero-medium-bg: #DFF1F5;     /* marine/55 */
+  --marine-light-border-header: #E6EEF0;      /* marine/60 */
+  --marine-light-soft-border: #B9D4DB;        /* marine/150 */
+  --marine-light-hero-medium-border: #9AC9D3; /* marine/195 */
+  --marine-light-chart-slate: #62A4B2;        /* marine/325 */
+  --marine-light-chart-cyan: #1A9CB8;         /* marine/360 */
+  --marine-light-hero-solid-bg: #1E7B94;      /* marine/460 */
+  --marine-light-brand: #1B7289;              /* marine/485 */
+  --marine-light-text-secondary: #1D4A52;     /* marine/620 */
+  --marine-light-hero-text: #0E434F;          /* marine/645 */
+  --marine-light-text-primary: #052127;       /* marine/770 */
+
+  /* Shared Marine Primitives */
+  --marine-text-muted: #55868F;               /* marine/410 */
+
+  /* Dark-role Marine Primitives */
+  --marine-dark-text-primary: #E5F5F7;        /* marine/45 */
+  --marine-dark-hero-text: #84D8E4;           /* marine/165 */
+  --marine-dark-text-secondary: #8DC0C9;      /* marine/225 */
+  --marine-dark-hero-solid-bg: #3DADBF;       /* marine/310 */
+  --marine-dark-chart-slate: #74A1AC;         /* marine/320 */
+  --marine-dark-chart-cyan: #42A5B8;          /* marine/330 */
+  --marine-dark-brand: #38A3B6;               /* marine/335 */
+  --marine-dark-border-card: #0E333F;         /* marine/700 */
+  --marine-dark-chart-grid: #0B2834;          /* marine/740 */
+  --marine-dark-chart-track: #0B2530;         /* marine/750 */
+  --marine-dark-hover: #08242F;               /* marine/755 */
+  --marine-dark-subtle: #071F28;              /* marine/775 */
+  --marine-dark-card: #051820;                /* marine/805 */
+  --marine-dark-canvas: #020C10;              /* marine/855 */
+
+  /* ==========================================================================
+     Theme / Light — Semantic Tokens
+     ========================================================================== */
+
+  /* Surfaces */
+  --surface-canvas: #F5F9FA;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #F4F8FA;
+  --surface-hover: #F8FCFD;
+  --surface-active: #F0F7F9;
+
+  /* Text */
+  --text-primary: #052127;
+  --text-secondary: #1D4A52;
+  --text-muted: #55868F;
+
+  /* Borders */
+  --border-card: #E2E8F0;
+  --border-header: #E6EEF0;
+  --border-divider: #EDF3F5;
+
+  /* Brand */
+  --brand-primary: #1B7289;
+
+  /* Hero */
+  --hero-solid-bg: #1E7B94;
+  --hero-solid-text: #FFFFFF;
+  --hero-medium-bg: #DFF1F5;
+  --hero-medium-border: #9AC9D3;
+  --hero-medium-text: #0E434F;
+  --hero-soft-bg: #F0F7F9;
+  --hero-soft-border: #B9D4DB;
+  --hero-soft-text: #0E434F;
+
+  /* Badges */
+  --badge-critical-bg: #FDF2F3;
+  --badge-critical-border: rgba(248, 113, 113, 0.45);
+  --badge-critical-text: #B83244;
+
+  --badge-high-bg: #FEF6EE;
+  --badge-high-border: rgba(251, 146, 60, 0.50);
+  --badge-high-text: #A35207;
+
+  --badge-medium-bg: #FEF9EE;
+  --badge-medium-border: rgba(251, 191, 36, 0.50);
+  --badge-medium-text: #8C5E08;
+
+  --badge-low-bg: #F0F7F9;
+  --badge-low-border: #B9D4DB;
+  --badge-low-text: #0E434F;
+
+  --badge-passed-bg: #ECFDF5;
+  --badge-passed-border: rgba(52, 211, 153, 0.45);
+  --badge-passed-text: #047857;
+
+  --badge-in-progress-bg: #F0F7F9;
+  --badge-in-progress-border: #B9D4DB;
+  --badge-in-progress-text: #0E434F;
+
+  --badge-neutral-bg: #F8FAFC;
+  --badge-neutral-border: #E2E8F0;
+  --badge-neutral-text: #64748B;
+
+  /* Chart */
+  --chart-coral-rose: #E05D6F;
+  --chart-sunlit-ochre: #E88528;
+  --chart-sand-gold: #DCA538;
+  --chart-marine-cyan: #1A9CB8;
+  --chart-slate-cyan: #62A4B2;
+  --chart-seafoam-mint: #12A888;
+  --chart-track-bg: #E8F1F3;
+  --chart-grid-line: #F0F6F7;
+  --chart-target-line: rgba(27, 114, 137, 0.40);
+
+  /* ==========================================================================
+     Spacing, Radius, Padding & Layout Sizes (Token Reference)
+     ========================================================================== */
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-card: 16px;
+  --radius-full: 9999px;
+  --radius-button: 8px;
+  --radius-nested: 12px;
+  --radius-badge: 9999px;
+
+  /* Padding */
+  --padding-card: 16px;
+  --padding-card-sm-up: 20px;
+  --padding-table-row-y: 12px;
+  --padding-table-row-x: 16px;
+  --padding-badge-x: 8px;
+
+  /* Component & Nav Sizes */
+  --size-badge-height: 20px;
+  --size-pill-height: 32px;
+  --size-pill-height-compact: 24px;
+  --size-table-control-height: 28px;
+  --size-nav-width: 240px;
+  --size-nav-width-collapsed: 64px;
+  --size-nav-secondary-width: 208px;
+
+  /* Transitions */
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+
+  /* Z-index */
+  --z-dropdown: 20;
+  --z-sticky: 30;
+  --z-overlay: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+}
+
+.dark {
+  /* ==========================================================================
+     Theme / Dark — Semantic Tokens
+     ========================================================================== */
+
+  /* Surfaces */
+  --surface-canvas: #020C10;
+  --surface-card: #051820;
+  --surface-subtle: #071F28;
+  --surface-hover: #08242F;
+  --surface-active: rgba(56, 163, 182, 0.14);
+
+  /* Text */
+  --text-primary: #E5F5F7;
+  --text-secondary: #8DC0C9;
+  --text-muted: #55868F;
+
+  /* Borders */
+  --border-card: #0E333F;
+  --border-header: rgba(56, 163, 182, 0.20);
+  --border-divider: rgba(56, 163, 182, 0.12);
+
+  /* Brand */
+  --brand-primary: #38A3B6;
+
+  /* Hero */
+  --hero-solid-bg: #3DADBF;
+  --hero-solid-text: #020C10;
+  --hero-medium-bg: rgba(27, 114, 137, 0.35);
+  --hero-medium-border: rgba(56, 163, 182, 0.55);
+  --hero-medium-text: #84D8E4;
+  --hero-soft-bg: rgba(56, 163, 182, 0.14);
+  --hero-soft-border: rgba(56, 163, 182, 0.35);
+  --hero-soft-text: #84D8E4;
+
+  /* Badges */
+  --badge-critical-bg: rgba(224, 93, 111, 0.18);
+  --badge-critical-border: rgba(224, 93, 111, 0.45);
+  --badge-critical-text: #FCA5A5;
+
+  --badge-high-bg: rgba(232, 133, 40, 0.18);
+  --badge-high-border: rgba(232, 133, 40, 0.45);
+  --badge-high-text: #FDBA74;
+
+  --badge-medium-bg: rgba(251, 191, 36, 0.18);
+  --badge-medium-border: rgba(251, 191, 36, 0.45);
+  --badge-medium-text: #FDE68A;
+
+  --badge-low-bg: rgba(56, 163, 182, 0.14);
+  --badge-low-border: rgba(56, 163, 182, 0.35);
+  --badge-low-text: #84D8E4;
+
+  --badge-passed-bg: rgba(18, 168, 136, 0.18);
+  --badge-passed-border: rgba(18, 168, 136, 0.45);
+  --badge-passed-text: #6EE7B7;
+
+  --badge-in-progress-bg: rgba(56, 163, 182, 0.20);
+  --badge-in-progress-border: rgba(56, 163, 182, 0.45);
+  --badge-in-progress-text: #84D8E4;
+
+  --badge-neutral-bg: rgba(148, 163, 184, 0.12);
+  --badge-neutral-border: rgba(148, 163, 184, 0.30);
+  --badge-neutral-text: #94A3B8;
+
+  /* Chart */
+  --chart-coral-rose: #DC7A87;
+  --chart-sunlit-ochre: #D89B55;
+  --chart-sand-gold: #D8B263;
+  --chart-marine-cyan: #42A5B8;
+  --chart-slate-cyan: #74A1AC;
+  --chart-seafoam-mint: #50B2A3;
+  --chart-track-bg: #0B2530;
+  --chart-grid-line: #0B2834;
+  --chart-target-line: rgba(56, 163, 182, 0.40);
+}

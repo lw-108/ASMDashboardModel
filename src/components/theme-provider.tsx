@@ -2,21 +2,28 @@ import * as React from "react"
 
 type Theme = "dark" | "light" | "system"
 type ResolvedTheme = "dark" | "light"
+export type ColorTheme = "gradient" | "mono" | "marine"
 
 type ThemeProviderProps = {
   children: React.ReactNode
   defaultTheme?: Theme
+  defaultColorTheme?: ColorTheme
   storageKey?: string
+  colorStorageKey?: string
   disableTransitionOnChange?: boolean
 }
 
 type ThemeProviderState = {
   theme: Theme
+  resolvedTheme: ResolvedTheme
   setTheme: (theme: Theme) => void
+  colorTheme: ColorTheme
+  setColorTheme: (colorTheme: ColorTheme) => void
 }
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 const THEME_VALUES: Theme[] = ["dark", "light", "system"]
+const COLOR_THEME_VALUES: ColorTheme[] = ["gradient", "mono", "marine"]
 
 const ThemeProviderContext = React.createContext<
   ThemeProviderState | undefined
@@ -28,6 +35,14 @@ function isTheme(value: string | null): value is Theme {
   }
 
   return THEME_VALUES.includes(value as Theme)
+}
+
+function isColorTheme(value: string | null): value is ColorTheme {
+  if (value === null) {
+    return false
+  }
+
+  return COLOR_THEME_VALUES.includes(value as ColorTheme)
 }
 
 function getSystemTheme(): ResolvedTheme {
@@ -79,7 +94,9 @@ function isEditableTarget(target: EventTarget | null) {
 export function ThemeProvider({
   children,
   defaultTheme = "system",
+  defaultColorTheme = "gradient",
   storageKey = "theme",
+  colorStorageKey = "color-theme",
   disableTransitionOnChange = true,
   ...props
 }: ThemeProviderProps) {
@@ -92,6 +109,15 @@ export function ThemeProvider({
     return defaultTheme
   })
 
+  const [colorTheme, setColorThemeState] = React.useState<ColorTheme>(() => {
+    const storedColorTheme = localStorage.getItem(colorStorageKey)
+    if (isColorTheme(storedColorTheme)) {
+      return storedColorTheme
+    }
+
+    return defaultColorTheme
+  })
+
   const setTheme = React.useCallback(
     (nextTheme: Theme) => {
       localStorage.setItem(storageKey, nextTheme)
@@ -100,17 +126,39 @@ export function ThemeProvider({
     [storageKey]
   )
 
+  const setColorTheme = React.useCallback(
+    (nextColorTheme: ColorTheme) => {
+      localStorage.setItem(colorStorageKey, nextColorTheme)
+      setColorThemeState(nextColorTheme)
+    },
+    [colorStorageKey]
+  )
+
+  const resolvedTheme: ResolvedTheme =
+    theme === "system" ? getSystemTheme() : theme
+
   const applyTheme = React.useCallback(
-    (nextTheme: Theme) => {
+    (nextTheme: Theme, nextColorTheme: ColorTheme) => {
       const root = document.documentElement
-      const resolvedTheme =
+      const nextResolved =
         nextTheme === "system" ? getSystemTheme() : nextTheme
       const restoreTransitions = disableTransitionOnChange
         ? disableTransitionsTemporarily()
         : null
 
       root.classList.remove("light", "dark")
-      root.classList.add(resolvedTheme)
+      root.classList.add(nextResolved)
+      root.dataset.colorTheme = nextColorTheme
+
+      const faviconMap: Record<ColorTheme, string> = {
+        gradient: "/Logogradient.svg",
+        mono: "/Logoshadcn.svg",
+        marine: "/Logomarine.svg",
+      }
+      const favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']")
+      if (favicon) {
+        favicon.href = faviconMap[nextColorTheme]
+      }
 
       if (restoreTransitions) {
         restoreTransitions()
@@ -120,7 +168,7 @@ export function ThemeProvider({
   )
 
   React.useEffect(() => {
-    applyTheme(theme)
+    applyTheme(theme, colorTheme)
 
     if (theme !== "system") {
       return undefined
@@ -128,7 +176,7 @@ export function ThemeProvider({
 
     const mediaQuery = window.matchMedia(COLOR_SCHEME_QUERY)
     const handleChange = () => {
-      applyTheme("system")
+      applyTheme("system", colorTheme)
     }
 
     mediaQuery.addEventListener("change", handleChange)
@@ -136,7 +184,7 @@ export function ThemeProvider({
     return () => {
       mediaQuery.removeEventListener("change", handleChange)
     }
-  }, [theme, applyTheme])
+  }, [theme, colorTheme, applyTheme])
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -152,23 +200,38 @@ export function ThemeProvider({
         return
       }
 
-      if (event.key.toLowerCase() !== "d") {
+      const key = event.key.toLowerCase()
+
+      if (key === "d") {
+        setThemeState((currentTheme) => {
+          const nextTheme =
+            currentTheme === "dark"
+              ? "light"
+              : currentTheme === "light"
+                ? "dark"
+                : getSystemTheme() === "dark"
+                  ? "light"
+                  : "dark"
+
+          localStorage.setItem(storageKey, nextTheme)
+          return nextTheme
+        })
         return
       }
 
-      setThemeState((currentTheme) => {
-        const nextTheme =
-          currentTheme === "dark"
-            ? "light"
-            : currentTheme === "light"
-              ? "dark"
-              : getSystemTheme() === "dark"
-                ? "light"
-                : "dark"
+      if (key === "s") {
+        setColorTheme("mono")
+        return
+      }
 
-        localStorage.setItem(storageKey, nextTheme)
-        return nextTheme
-      })
+      if (key === "g") {
+        setColorTheme("gradient")
+        return
+      }
+
+      if (key === "m") {
+        setColorTheme("marine")
+      }
     }
 
     window.addEventListener("keydown", handleKeyDown)
@@ -176,7 +239,7 @@ export function ThemeProvider({
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [storageKey])
+  }, [storageKey, setColorTheme])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
@@ -206,9 +269,12 @@ export function ThemeProvider({
   const value = React.useMemo(
     () => ({
       theme,
+      resolvedTheme,
       setTheme,
+      colorTheme,
+      setColorTheme,
     }),
-    [theme, setTheme]
+    [theme, resolvedTheme, setTheme, colorTheme, setColorTheme]
   )
 
   return (
