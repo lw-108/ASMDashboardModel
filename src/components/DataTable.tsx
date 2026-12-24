@@ -24,6 +24,14 @@ export interface DataTableProps<T> {
   showPagination?: boolean
 }
 
+function stripTextAlign(cls?: string): string {
+  if (!cls) return ""
+  return cls
+    .replace(/\btext-(left|right|center|justify)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
 export function DataTable<T>({
   data,
   columns,
@@ -60,10 +68,12 @@ export function DataTable<T>({
         <table className="w-full border-collapse text-left">
           <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-[#1C2230] text-[11px] font-semibold tracking-[0.04em] text-[#838C9E] uppercase">
             <tr>
-              {columns.map((col) => (
+              {columns.map((col, colIdx) => (
                 <th
                   key={col.key}
-                  className={`bg-[#1C2230] px-3 py-2.5 text-center whitespace-nowrap ${col.headerClassName ?? ""}`}
+                  className={`bg-[#1C2230] px-3 py-2.5 whitespace-nowrap ${
+                    colIdx === 0 ? "pl-5 text-left" : "text-center"
+                  } ${stripTextAlign(col.headerClassName)}`}
                 >
                   {col.header}
                 </th>
@@ -90,10 +100,12 @@ export function DataTable<T>({
                     onRowClick ? "cursor-pointer" : ""
                   }`}
                 >
-                  {columns.map((col) => (
+                  {columns.map((col, colIdx) => (
                     <td
                       key={col.key}
-                      className={`px-3 py-2.5 ${col.cellClassName ?? ""}`}
+                      className={`px-3 py-2.5 ${
+                        colIdx === 0 ? "text-left" : "text-center"
+                      } ${stripTextAlign(col.cellClassName)}`}
                     >
                       {col.render(row)}
                     </td>

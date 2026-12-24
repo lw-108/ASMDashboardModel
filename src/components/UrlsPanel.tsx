@@ -3,6 +3,7 @@ import { Download, Search } from "lucide-react"
 import { DISCOVERED_URLS, type DiscoveredUrlRow, type UrlSourceType } from "@/data/asmData"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
 import { UnifiedCascadeFilter, type ActiveFilterMap, type FilterNode } from "@/components/UnifiedCascadeFilter"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 const URL_TABS: Array<{ id: "All" | UrlSourceType; label: string }> = [
   { id: "All", label: "All" },
@@ -187,9 +188,22 @@ export function UrlsPanel() {
       header: "Web Address",
       render: (u) => (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="max-w-[310px] truncate font-mono text-[12px] text-[#DCE2EE]">
-            {u.webAddress}
-          </span>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span className="max-w-[310px] cursor-default truncate font-mono text-[12px] text-[#DCE2EE] underline-offset-2 hover:underline">
+                  {u.webAddress}
+                </span>
+              }
+            />
+            <TooltipContent
+              side="top"
+              align="center"
+              className="max-w-[480px] break-all font-mono text-[11.5px]"
+            >
+              {u.webAddress}
+            </TooltipContent>
+          </Tooltip>
           {u.riskFlag && (
             <span className="rounded-[3px] border border-[#4D2C36] bg-[#2D1D26] px-1.5 py-[0.5px] text-[10px] font-medium text-[#D16B74]">
               {u.riskFlag}
@@ -323,14 +337,16 @@ export function UrlsPanel() {
       </div>
 
       {/* Global Flex-Fill DataTable */}
-      <DataTable
-        key={`${activeTab}-${search}-${statusFilter}-${paramFilter}-${riskOnly}-${sortBy}`}
-        data={filtered}
-        columns={columns}
-        getRowKey={(u) => u.id}
-        defaultPerPage={25}
-        perPageOptions={[10, 25, 50]}
-      />
+      <TooltipProvider delay={150}>
+        <DataTable
+          key={`${activeTab}-${search}-${statusFilter}-${paramFilter}-${riskOnly}-${sortBy}`}
+          data={filtered}
+          columns={columns}
+          getRowKey={(u) => u.id}
+          defaultPerPage={25}
+          perPageOptions={[10, 25, 50]}
+        />
+      </TooltipProvider>
     </div>
   )
 }

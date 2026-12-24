@@ -1843,7 +1843,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Active",
     stepsCount: 18,
     toolsCount: 21,
-    readyCount: 18,
+    readyCount: 13,
     description:
       "Finds names and hosts, probes ports, services and web applications of authorized targets, and checks them for known problems.",
     tags: ["Discovery 1", "DNS 6", "Network 4", "Web 5", "Checks 2"],
@@ -1855,7 +1855,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Active",
     stepsCount: 28,
     toolsCount: 31,
-    readyCount: 28,
+    readyCount: 19,
     description:
       "Everything in the passive and standard engines, plus a subdomain dictionary, name variations, certificate sweeps of your ranges and IIS checks.",
     tags: ["Discovery 9", "DNS 6", "Network 5", "Web 6", "Checks 2"],
@@ -1879,7 +1879,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Passive",
     stepsCount: 1,
     toolsCount: 1,
-    readyCount: 1,
+    readyCount: 0,
     description:
       "Finds registered names that resemble your domains, by asking public DNS. Nothing is sent to your hosts or to the names found.",
     tags: ["Exposure 1"],
@@ -1891,7 +1891,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Passive",
     stepsCount: 4,
     toolsCount: 5,
-    readyCount: 4,
+    readyCount: 1,
     description:
       "What others can read about you: secrets in your public code, mentions of your domains in the code of others, public API collections and breach lists. No secret is tried.",
     tags: ["Exposure 4"],

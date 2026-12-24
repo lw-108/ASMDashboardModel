@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import {
   Calendar,
   Download,
@@ -27,6 +27,7 @@ import {
   CLOUD_ASN_BREAKDOWN,
   EXPOSURE_BY_SEVERITY,
   TOPOLOGY_GRAPH_NODES,
+  type AsmJobRecord,
   type Severity,
 } from "@/data/asmData"
 import {
@@ -39,6 +40,7 @@ import { AskAiChat } from "@/components/AskAiChat"
 import { AssetsPanel } from "@/components/AssetsPanel"
 import { ChangesPanel } from "@/components/ChangesPanel"
 import { DataTable } from "@/components/DataTable"
+import { SelectDropdown } from "@/components/ui/select-dropdown"
 import { ExposurePanel } from "@/components/ExposurePanel"
 import { JobRegistryView } from "@/components/JobRegistryView"
 import { FindingsPanel } from "@/components/FindingsPanel"
@@ -636,60 +638,11 @@ const ENGINE_ICON_MAP = {
   "key-round": KeyRound,
 } as const
 
-const CARD_THEME_TOKENS = {
-  s: {
-    card: "bg-[#212735] border-white/[0.06] hover:border-white/[0.14]",
-    chip: "bg-white/[0.03] border-white/[0.08]",
-    footer: "border-white/[0.06]",
-    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
-    modal: "bg-[#212735] border-white/[0.08]",
-  },
-  g: {
-    card: "bg-[#1C2230] border-white/[0.06] hover:border-white/[0.14]",
-    chip: "bg-white/[0.03] border-white/[0.08]",
-    footer: "border-white/[0.06]",
-    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
-    modal: "bg-[#1C2230] border-white/[0.08]",
-  },
-  m: {
-    card: "bg-[#161C2A] border-white/[0.06] hover:border-white/[0.14]",
-    chip: "bg-white/[0.03] border-white/[0.08]",
-    footer: "border-white/[0.06]",
-    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
-    modal: "bg-[#161C2A] border-white/[0.08]",
-  },
-} as const
-
 export function AsmEnginesView() {
   const [selectedEngineId, setSelectedEngineId] = useState<string | null>("ENG-STANDARD")
   const [inspectedEngineId, setInspectedEngineId] = useState<string | null>(null)
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null)
-  const [themeMode, setThemeMode] = useState<"s" | "g" | "m">("s")
-  const isWorkerConnected = false
   const inspectedEngine = ASM_ENGINES.find((e) => e.id === inspectedEngineId) ?? null
-  const theme = CARD_THEME_TOKENS[themeMode]
-
-  useEffect(() => {
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.metaKey || ev.ctrlKey || ev.altKey) return
-      const target = ev.target as HTMLElement | null
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return
-      }
-      const key = ev.key.toLowerCase()
-      if (key === "s" || key === "g" || key === "m") {
-        setThemeMode(key)
-      }
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [])
 
   const handleRunEngine = (engineName: string) => {
     setQueuedMessage(`Queued run for ${engineName}`)
@@ -701,59 +654,34 @@ export function AsmEnginesView() {
   }
 
   return (
-    <div
-      data-card-theme={themeMode}
-      className="relative flex h-full min-h-0 flex-col gap-4"
-    >
+    <div className="relative flex h-full min-h-0 flex-col gap-4">
       {/* Header & Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-white">
-            Discovery & Scanning Engines
-          </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <h1 className="text-[22px] font-medium tracking-[-0.015em] text-foreground">
+            Discovery &amp; Scanning Engines
+          </h1>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
             The kinds of scan. Run one over the whole scope or only the targets you pick.
           </p>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2">
-          <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-amber-400">
-            ! No Worker connected
-          </span>
-          <div className="text-[11px] leading-tight text-amber-200/80">
-            <div className="flex items-center gap-1">
-              <span>No Gateway-capable Runner is connected for this project.</span>
-              <span
-                title="Connect a Runner running the current Worker"
-                className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-200/40 text-[9px]"
-              >
-                ?
-              </span>
-            </div>
-            <div>Connect a Runner running the current Worker.</div>
-          </div>
-          {isWorkerConnected && (
-            <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] whitespace-nowrap text-slate-300">
-              {ASM_ENGINES.length}/{ASM_ENGINES.length} Operational
-            </span>
-          )}
         </div>
       </div>
 
       {queuedMessage && (
-        <div className="flex items-center justify-between rounded-[6px] border border-[#1C3554] bg-[#132238] px-3 py-2 text-[12px] text-[#60A5FA]">
+        <div className="flex items-center justify-between rounded-md border border-primary/40 bg-transparent px-3 py-2 text-[12px] text-foreground">
           <span>{queuedMessage}</span>
           <button
             type="button"
+            aria-label="Dismiss notification"
             onClick={() => setQueuedMessage(null)}
-            className="text-[#838C9E] hover:text-[#EEF1F7]"
+            className="text-muted-foreground hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-2">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {ASM_ENGINES.map((e) => {
             const Icon = ENGINE_ICON_MAP[e.icon]
@@ -770,22 +698,22 @@ export function AsmEnginesView() {
                     setSelectedEngineId(e.id)
                   }
                 }}
-                className={`flex h-full cursor-pointer flex-col rounded-xl border p-4 transition-colors outline-none focus-visible:border-[#3B82F6] ${
+                className={`flex h-full cursor-pointer flex-col rounded-lg border bg-card p-4 shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                   isSelected
-                    ? `${theme.card.split(" ")[0]} border-[#3B82F6] ring-1 ring-[#3B82F6]/30`
-                    : theme.card
+                    ? "border-primary ring-1 ring-primary/30"
+                    : "border-border hover:border-primary/60"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#3B82F6]/20 bg-[#3B82F6]/10 text-[#3B82F6]">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-foreground">
                       <Icon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-white">
+                      <h3 className="text-sm font-semibold text-foreground">
                         {e.name}
                       </h3>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-muted-foreground">
                         {e.stepsCount} steps · {e.toolsCount} tool(s)
                       </div>
                     </div>
@@ -793,15 +721,15 @@ export function AsmEnginesView() {
                   <span
                     className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
                       e.mode === "Passive"
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                        : "border-blue-500/30 bg-blue-500/10 text-blue-400"
+                        ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                        : "border-blue-500/40 bg-blue-500/12 text-blue-700 dark:text-blue-400"
                     }`}
                   >
                     {e.mode}
                   </span>
                 </div>
 
-                <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-slate-400">
+                <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
                   {e.description}
                 </p>
 
@@ -809,7 +737,7 @@ export function AsmEnginesView() {
                   {e.tags.map((tag) => (
                     <span
                       key={tag}
-                      className={`rounded-md border px-2 py-0.5 text-[11px] whitespace-nowrap text-slate-300 ${theme.chip}`}
+                      className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[11px] whitespace-nowrap text-foreground/85"
                     >
                       {tag}
                     </span>
@@ -817,23 +745,56 @@ export function AsmEnginesView() {
                 </div>
 
                 <div className="mt-auto pt-3">
-                  <div className="mb-3 flex items-center gap-3">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full w-full rounded-full bg-emerald-500" />
-                    </div>
-                    <span className="text-[11px] tabular-nums whitespace-nowrap text-slate-400">
-                      {e.readyCount}/{e.stepsCount} ready
-                    </span>
-                  </div>
+                  {(() => {
+                    const pct = Math.max(
+                      0,
+                      Math.min(100, Math.round((e.readyCount / Math.max(1, e.stepsCount)) * 100))
+                    )
+                    const isReady = pct === 100
+                    const isNotReady = e.readyCount === 0
+                    const barColor = isReady
+                      ? "bg-emerald-500"
+                      : isNotReady
+                        ? "bg-red-500"
+                        : "bg-amber-500"
+                    const stateLabel = isReady
+                      ? "Ready"
+                      : isNotReady
+                        ? "Not ready"
+                        : "Partially ready"
+                    const stateTextColor = isReady
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : isNotReady
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-amber-700 dark:text-amber-400"
+                    return (
+                      <div className="mb-3 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className={`font-medium ${stateTextColor}`}>
+                            {stateLabel}
+                          </span>
+                          <span className="tabular-nums whitespace-nowrap text-muted-foreground">
+                            {e.readyCount}/{e.stepsCount} ready ({pct}%)
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })()}
 
-                  <div className={`flex items-center justify-between border-t pt-3 ${theme.footer}`}>
+                  <div className="flex items-center justify-between border-t border-border pt-3">
                     <button
                       type="button"
                       onClick={(ev) => {
                         ev.stopPropagation()
                         setInspectedEngineId(e.id)
                       }}
-                      className="text-xs font-medium text-[#3B82F6] hover:text-blue-400"
+                      className="text-xs font-medium text-primary hover:underline"
                     >
                       View steps and tools
                     </button>
@@ -843,9 +804,9 @@ export function AsmEnginesView() {
                         ev.stopPropagation()
                         handleRunEngine(e.name)
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-medium whitespace-nowrap text-white ${theme.runBtn}`}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium whitespace-nowrap text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
                     >
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Play className="h-3 w-3" aria-hidden="true" />
                       Run
                     </button>
                   </div>
@@ -858,19 +819,22 @@ export function AsmEnginesView() {
 
       {inspectedEngine && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Details for ${inspectedEngine.name}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
           onClick={() => setInspectedEngineId(null)}
         >
           <div
-            className={`w-full max-w-md rounded-[10px] border p-5 shadow-xl ${theme.modal}`}
+            className="w-full max-w-md rounded-xl border border-border bg-card p-5 text-foreground shadow-2xl"
             onClick={(ev) => ev.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-semibold text-[#F4F6FA]">
+                <h3 className="text-[15px] font-semibold text-foreground">
                   {inspectedEngine.name}
                 </h3>
-                <p className="mt-0.5 text-[12px] text-[#838C9E]">
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
                   {inspectedEngine.stepsCount} steps · {inspectedEngine.toolsCount} tool(s)
                 </p>
               </div>
@@ -878,32 +842,32 @@ export function AsmEnginesView() {
                 type="button"
                 aria-label="Close engine details"
                 onClick={() => setInspectedEngineId(null)}
-                className="rounded-[4px] p-1 text-[#838C9E] hover:bg-white/[0.06] hover:text-[#EEF1F7]"
+                className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-3 text-[13px] leading-relaxed text-[#98A0B2]">
+            <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
               {inspectedEngine.description}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {inspectedEngine.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-[5px] border border-white/[0.08] bg-[#161C2A] px-2.5 py-1 text-[11.5px] text-[#CBD2E0]"
+                  className="rounded-md border border-border bg-muted/60 px-2.5 py-1 text-[11.5px] text-foreground"
                 >
                   {tag}
                 </span>
               ))}
             </div>
-            <div className="mt-4 space-y-2 border-t border-white/[0.06] pt-3 text-[12px]">
+            <div className="mt-4 space-y-2 border-t border-border pt-3 text-[12px]">
               <div className="flex justify-between">
-                <span className="text-[#838C9E]">Mode:</span>
-                <span className="text-[#EEF1F7]">{inspectedEngine.mode}</span>
+                <span className="text-muted-foreground">Mode</span>
+                <span className="font-medium text-foreground">{inspectedEngine.mode}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#838C9E]">Readiness:</span>
-                <span className="text-[#EEF1F7]">
+                <span className="text-muted-foreground">Readiness</span>
+                <span className="font-medium tabular-nums text-foreground">
                   {inspectedEngine.readyCount}/{inspectedEngine.stepsCount} ready
                 </span>
               </div>
@@ -1031,11 +995,33 @@ const WHALVI_SCANS: WhalviScanRecord[] = [
 ]
 
 const SCAN_STATUS_BADGE_CLASSES: Record<ScanDisplayStatus, string> = {
-  Running: "border-[#1C3554] bg-[#132238] text-[#4C92D4]",
-  Succeeded: "border-[#1E4631] bg-[#132B20] text-[#3DD68C]",
-  "Partly succeeded": "border-[#5A3E1B] bg-[#2D2011] text-[#E5A93C]",
-  Cancelled: "border-white/[0.1] bg-[#1E2534] text-[#98A0B2]",
-  Failed: "border-[#5C2328] bg-[#2E1418] text-[#E06C75]",
+  Running: "border-blue-500/40 bg-blue-500/12 text-blue-700 dark:text-blue-400",
+  Succeeded: "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
+  "Partly succeeded": "border-amber-500/45 bg-amber-500/12 text-amber-700 dark:text-amber-400",
+  Cancelled: "border-border bg-muted/60 text-muted-foreground",
+  Failed: "border-red-500/45 bg-red-500/12 text-red-700 dark:text-red-400",
+}
+
+function scanToJobRecord(scan: WhalviScanRecord): AsmJobRecord {
+  return {
+    jobId: scan.id,
+    target: scan.target,
+    step: scan.currentStep ?? "Subdomain discovery",
+    tool: scan.mode === "Active" ? "subfinder" : "chaos",
+    run: scan.id,
+    status:
+      scan.status === "Succeeded"
+        ? "Completed"
+        : scan.status === "Failed"
+          ? "Failed"
+          : scan.status === "Partly succeeded"
+            ? "Retrying"
+            : scan.status === "Cancelled"
+              ? "Queued"
+              : "Running",
+    started: scan.startedAt,
+    duration: scan.status === "Running" ? "In progress" : "12m 44s",
+  }
 }
 
 export function AsmScansView() {
@@ -1043,6 +1029,17 @@ export function AsmScansView() {
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [typeFilter, setTypeFilter] = useState<string>("all")
   const [modeFilter, setModeFilter] = useState<string>("all")
+  const [selectedScan, setSelectedScan] = useState<WhalviScanRecord | null>(null)
+
+  if (selectedScan) {
+    return (
+      <JobRegistryView
+        initialJob={scanToJobRecord(selectedScan)}
+        backLabel="Scans"
+        onBack={() => setSelectedScan(null)}
+      />
+    )
+  }
 
   const runTypes = Array.from(new Set(WHALVI_SCANS.map((s) => s.type)))
 
@@ -1065,219 +1062,214 @@ export function AsmScansView() {
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[16px] font-semibold text-[#F4F6FA]">Scans</h2>
-          <p className="mt-0.5 text-[12.5px] text-[#838C9E]">
-            Runs that map the attack surface from the scope. Open a run to see its steps, findings, and logs.
+          <h1 className="text-[22px] font-medium tracking-[-0.015em] text-foreground">
+            Scans
+          </h1>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
+            Runs that map the attack surface from the scope. Open a run to see its workflow map, steps, and logs.
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            className="inline-flex h-9 items-center gap-2 rounded-[6px] border border-white/[0.1] bg-[#161C2A] px-3.5 text-[12.5px] font-medium text-[#EEF1F7] transition-colors hover:bg-[#1E2536]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[12px] font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
           >
-            <Calendar className="h-3.5 w-3.5 text-[#98A0B2]" />
+            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
             Schedule
           </button>
           <button
             type="button"
-            className="inline-flex h-9 items-center gap-2 rounded-[6px] bg-[#3B82F6] px-4 text-[12.5px] font-medium text-white transition-colors hover:bg-[#2563EB]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
           >
-            <Play className="h-3.5 w-3.5 fill-current" />
+            <Play className="h-3 w-3 fill-current" />
             Start run
           </button>
         </div>
       </div>
 
-      {/* Search and Filters */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      {/* Search and Global Shadcn Dropdown Filters */}
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#838C9E]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by ID, target, or profile..."
-            className="h-9 w-full rounded-[6px] border border-white/[0.08] bg-[#161C2A] pr-3 pl-9 text-[12.5px] text-[#EEF1F7] placeholder-[#838C9E] outline-none focus:border-[#4C92D4]"
+            className="h-8 w-full rounded-md border border-border bg-card pr-3 pl-8 text-[12px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
           />
         </div>
 
-        <select
+        <SelectDropdown
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Filter by status"
-          className="h-9 rounded-[6px] border border-white/[0.08] bg-[#161C2A] px-3 text-[12.5px] text-[#EEF1F7] outline-none focus:border-[#4C92D4]"
-        >
-          <option value="all">All statuses</option>
-          <option value="Succeeded">Succeeded</option>
-          <option value="Partly succeeded">Partly succeeded</option>
-          <option value="Cancelled">Cancelled</option>
-          <option value="Failed">Failed</option>
-        </select>
+          onValueChange={setStatusFilter}
+          ariaLabel="Filter by status"
+          options={[
+            { value: "all", label: "All statuses" },
+            { value: "Running", label: "Running" },
+            { value: "Succeeded", label: "Succeeded" },
+            { value: "Partly succeeded", label: "Partly succeeded" },
+            { value: "Cancelled", label: "Cancelled" },
+            { value: "Failed", label: "Failed" },
+          ]}
+        />
 
-        <select
+        <SelectDropdown
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          aria-label="Filter by run type"
-          className="h-9 rounded-[6px] border border-white/[0.08] bg-[#161C2A] px-3 text-[12.5px] text-[#EEF1F7] outline-none focus:border-[#4C92D4]"
-        >
-          <option value="all">All run types</option>
-          {runTypes.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+          onValueChange={setTypeFilter}
+          ariaLabel="Filter by run type"
+          options={[
+            { value: "all", label: "All run types" },
+            ...runTypes.map((t) => ({ value: t, label: t })),
+          ]}
+        />
 
-        <select
+        <SelectDropdown
           value={modeFilter}
-          onChange={(e) => setModeFilter(e.target.value)}
-          aria-label="Filter by mode"
-          className="h-9 rounded-[6px] border border-white/[0.08] bg-[#161C2A] px-3 text-[12.5px] text-[#EEF1F7] outline-none focus:border-[#4C92D4]"
-        >
-          <option value="all">All modes</option>
-          <option value="Active">Active</option>
-          <option value="Passive">Passive</option>
-        </select>
+          onValueChange={setModeFilter}
+          ariaLabel="Filter by mode"
+          options={[
+            { value: "all", label: "All modes" },
+            { value: "Active", label: "Active" },
+            { value: "Passive", label: "Passive" },
+          ]}
+        />
       </div>
 
-      {/* Main Content Area: Table + Optional Right-Side Details Popup */}
-      <div className="flex min-h-0 flex-1 gap-4">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <DataTable
-            data={filteredScans}
-            getRowKey={(s) => s.id}
-            defaultPerPage={25}
-            perPageOptions={[10, 25, 50]}
-            emptyMessage="No scan runs match the current filters."
-            columns={[
-              {
-                key: "run",
-                header: "Run & ID",
-                render: (s) => (
-                  <div className="flex flex-col">
-                    <span className="text-[13px] font-medium text-[#F4F6FA]">
-                      {s.runName}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#838C9E]">
-                      {s.id}
-                    </span>
-                    {s.note && (
-                      <span className="text-[11px] text-[#838C9E]">{s.note}</span>
-                    )}
-                  </div>
-                ),
-              },
-              {
-                key: "targets",
-                header: "Targets",
-                cellClassName: "text-[12.5px] text-[#EEF1F7]",
-                render: (s) => s.target,
-              },
-              {
-                key: "type",
-                header: "Type",
-                cellClassName: "text-[12.5px] text-[#EEF1F7]",
-                render: (s) => s.type,
-              },
-              {
-                key: "mode",
-                header: "Mode",
-                render: (s) => (
-                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-[#EEF1F7]">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        s.mode === "Active" ? "bg-[#3DD68C]" : "bg-[#60A5FA]"
-                      }`}
-                    />
-                    {s.mode}
+      {/* Main Content Area: Table */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <DataTable
+          data={filteredScans}
+          getRowKey={(s) => s.id}
+          onRowClick={(s) => setSelectedScan(s)}
+          defaultPerPage={25}
+          perPageOptions={[10, 25, 50]}
+          emptyMessage="No scan runs match the current filters."
+          columns={[
+            {
+              key: "run",
+              header: "Run & ID",
+              headerClassName: "text-left",
+              render: (s) => (
+                <div className="flex flex-col">
+                  <span className="text-[12.5px] font-semibold text-foreground">
+                    {s.runName}
                   </span>
-                ),
-              },
-              {
-                key: "status",
-                header: "Status",
-                render: (s) => (
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${SCAN_STATUS_BADGE_CLASSES[s.status]}`}
-                  >
-                    {s.status}
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {s.id}
                   </span>
-                ),
-              },
-              {
-                key: "currentStep",
-                header: "Current Step",
-                cellClassName: "text-[12.5px] text-[#98A0B2]",
-                render: (s) =>
-                  s.status === "Running" ? (
-                    <div className="flex flex-col">
-                      <span className="text-[12.5px] font-medium text-[#EEF1F7]">
-                        {s.currentStep}
-                      </span>
-                      <span className="text-[11px] text-[#838C9E]">
-                        Step 3 · In Progress
-                      </span>
-                    </div>
-                  ) : (
-                    "—"
-                  ),
-              },
-              {
-                key: "started",
-                header: "Started",
-                render: (s) => (
+                  {s.note && (
+                    <span className="text-[11px] text-muted-foreground">{s.note}</span>
+                  )}
+                </div>
+              ),
+            },
+            {
+              key: "targets",
+              header: "Targets",
+              cellClassName: "text-[12.5px] text-foreground whitespace-nowrap",
+              render: (s) => s.target,
+            },
+            {
+              key: "type",
+              header: "Type",
+              cellClassName: "text-[12.5px] text-foreground whitespace-nowrap",
+              render: (s) => s.type,
+            },
+            {
+              key: "mode",
+              header: "Mode",
+              render: (s) => (
+                <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground">
+                  {s.mode}
+                </span>
+              ),
+            },
+            {
+              key: "status",
+              header: "Status",
+              render: (s) => (
+                <span
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${SCAN_STATUS_BADGE_CLASSES[s.status]}`}
+                >
+                  {s.status}
+                </span>
+              ),
+            },
+            {
+              key: "currentStep",
+              header: "Current Step",
+              cellClassName: "text-[12.5px] text-muted-foreground",
+              render: (s) =>
+                s.status === "Running" ? (
                   <div className="flex flex-col">
-                    <span className="text-[12.5px] text-[#EEF1F7]">
-                      {s.startedAt}
+                    <span className="text-[12.5px] font-medium text-foreground">
+                      {s.currentStep}
                     </span>
-                    <span className="text-[11px] text-[#838C9E]">
-                      {s.initiatedBy}
+                    <span className="text-[11px] text-muted-foreground">
+                      Step 3 · In Progress
                     </span>
                   </div>
+                ) : (
+                  "—"
                 ),
-              },
-              {
-                key: "actions",
-                header: "Actions",
-                render: () => (
-                  <div
-                    className="flex items-center gap-1.5"
-                    onClick={(e) => e.stopPropagation()}
+            },
+            {
+              key: "started",
+              header: "Started",
+              render: (s) => (
+                <div className="flex flex-col">
+                  <span className="text-[12px] tabular-nums text-foreground whitespace-nowrap">
+                    {s.startedAt}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {s.initiatedBy}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "actions",
+              header: "Actions",
+              render: (s) => (
+                <div
+                  className="flex items-center justify-center gap-1.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    title="Download logs"
+                    className="rounded-md border border-border bg-card p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
-                    <button
-                      type="button"
-                      title="Download logs"
-                      className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] p-1.5 text-[#98A0B2] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
-                    >
-                      <Download className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      title="View scan details"
-                      className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] p-1.5 text-[#98A0B2] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
-                    >
-                      <Eye className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      title="Rerun scan"
-                      className="rounded-[4px] border border-white/[0.08] bg-[#161C2A] p-1.5 text-[#98A0B2] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
-                    >
-                      <RotateCw className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      title="More actions"
-                      className="rounded-[4px] p-1.5 text-[#838C9E] hover:bg-[#1E2536] hover:text-[#EEF1F7]"
-                    >
-                      <MoreHorizontal className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ),
-              },
-            ]}
-          />
-        </div>
+                    <Download className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Open workflow map"
+                    onClick={() => setSelectedScan(s)}
+                    className="rounded-md border border-border bg-card p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <Eye className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Rerun scan"
+                    className="rounded-md border border-border bg-card p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <RotateCw className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    title="More actions"
+                    className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <MoreHorizontal className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   )

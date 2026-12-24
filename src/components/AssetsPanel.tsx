@@ -641,8 +641,8 @@ export function AssetsPanel() {
     {
       key: "dns",
       header: "DNS",
-      headerClassName: "text-left w-[195px]",
-      cellClassName: "w-[195px]",
+      headerClassName: "text-left w-[152px] max-w-[152px]",
+      cellClassName: "w-[152px] max-w-[152px]",
       render: (row) => {
         // Vary DNS record chips realistically per service instead of repeating all 4 on every row
         const records: Array<{ type: string; value: string }> = [
@@ -679,7 +679,7 @@ export function AssetsPanel() {
                 <span className="inline-flex h-[18px] min-w-[32px] shrink-0 items-center justify-center rounded-full border border-border bg-muted/60 px-1.5 text-[9.5px] font-semibold tracking-wide text-foreground">
                   {rec.type}
                 </span>
-                <span className="max-w-[145px] truncate font-mono text-[11px] text-foreground/90">
+                <span className="max-w-[100px] truncate font-mono text-[11px] text-foreground/90">
                   {rec.value}
                 </span>
               </div>

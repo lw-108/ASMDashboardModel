@@ -14,6 +14,7 @@ import {
 import { CybercriminalIcon, FlagIcon, NationStateIcon } from "@/components/icons"
 import { ThreatPivotGraphView } from "@/components/ThreatPivotGraph"
 import { DataTable } from "@/components/DataTable"
+import { DesignStudio } from "@/components/DesignStudio"
 
 function HeaderBlock({ title, subtitle, badge }: { title: string; subtitle: string; badge?: string }) {
   return (
@@ -634,6 +635,7 @@ export function ServiceDeskView() {
 
 /* Sidebar -> Settings */
 export function SettingsView() {
+  const [settingsTab, setSettingsTab] = useState<"general" | "design-studio">("general")
   const [autoBlock, setAutoBlock] = useState(true)
   const [tailoredAlerts, setTailoredAlerts] = useState(true)
   const [shadowAlerts, setShadowAlerts] = useState(true)
@@ -642,45 +644,77 @@ export function SettingsView() {
     <div className="flex h-full min-h-0 flex-col gap-4">
       <HeaderBlock
         title="Portal Settings"
-        subtitle="Alert thresholds, automated perimeter correlation, API tokens, and workspace governance"
+        subtitle="Alert thresholds, automated perimeter correlation, API tokens, and Design Studio"
       />
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-3 rounded-[6px] border border-white/[0.04] bg-[#212735] p-5">
-          <h2 className="text-[15px] font-medium text-[#F4F6FA]">Automation &amp; Alerting Rules</h2>
-          {[
-            { label: "Auto-correlate ASM CVEs with active APT campaigns", state: tailoredAlerts, toggle: () => setTailoredAlerts((v) => !v) },
-            { label: "Instant Slack / SIEM webhook on Shadow IT discovery", state: shadowAlerts, toggle: () => setShadowAlerts((v) => !v) },
-            { label: "Sync high-confidence C2 IPs to Perimeter WAF Blocklist", state: autoBlock, toggle: () => setAutoBlock((v) => !v) },
-          ].map((opt) => (
-            <div key={opt.label} className="flex items-center justify-between rounded-[4px] bg-[#161C2A] px-3.5 py-2.5">
-              <span className="text-[12.5px] text-[#BCC3D1]">{opt.label}</span>
-              <button
-                type="button"
-                onClick={opt.toggle}
-                className={`rounded-[3px] border px-2.5 py-0.5 text-[11px] font-medium ${
-                  opt.state
-                    ? "border-[#1C3554] bg-[#132238] text-[#4C92D4]"
-                    : "border-white/[0.08] bg-[#212735] text-[#838C9E]"
-                }`}
-              >
-                {opt.state ? "Enabled" : "Disabled"}
-              </button>
-            </div>
-          ))}
-        </div>
 
-        <div className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-5">
-          <h2 className="text-[15px] font-medium text-[#F4F6FA]">REST API Credentials</h2>
-          <p className="mt-1 text-[12px] text-[#98A0B2]">Used by Splunk, DefectDojo, and CI/CD secret checks</p>
-          <div className="mt-4 rounded-[4px] border border-white/[0.05] bg-[#161C2A] p-3 font-mono text-[12px] text-[#85A5C8]">
-            gib_live_98e4c1a0f77b2d43••••••••••••4b9e
-          </div>
-          <div className="mt-3 text-[11.5px] text-[#838C9E]">
-            Last rotated: 01 Dec 2026 · Scope: ASM Read/Write + TI Feeds
-          </div>
-        </div>
+      {/* Tabs: General | Design Studio */}
+      <div className="flex shrink-0 items-center gap-6 border-b border-border">
+        {[
+          { id: "general" as const, label: "General" },
+          { id: "design-studio" as const, label: "Design Studio" },
+        ].map((tab) => {
+          const active = settingsTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSettingsTab(tab.id)}
+              className={`relative pb-2.5 text-[13px] transition-colors ${
+                active
+                  ? "font-semibold text-foreground"
+                  : "font-normal text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+              {active && (
+                <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-primary" />
+              )}
+            </button>
+          )
+        })}
       </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+        {settingsTab === "design-studio" ? (
+          <DesignStudio />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+              <h2 className="text-[15px] font-semibold text-foreground">Automation &amp; Alerting Rules</h2>
+              {[
+                { label: "Auto-correlate ASM CVEs with active APT campaigns", state: tailoredAlerts, toggle: () => setTailoredAlerts((v) => !v) },
+                { label: "Instant Slack / SIEM webhook on Shadow IT discovery", state: shadowAlerts, toggle: () => setShadowAlerts((v) => !v) },
+                { label: "Sync high-confidence C2 IPs to Perimeter WAF Blocklist", state: autoBlock, toggle: () => setAutoBlock((v) => !v) },
+              ].map((opt) => (
+                <div key={opt.label} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
+                  <span className="text-[12.5px] text-foreground/90">{opt.label}</span>
+                  <button
+                    type="button"
+                    onClick={opt.toggle}
+                    className={`shrink-0 rounded-md border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                      opt.state
+                        ? "border-primary/40 bg-primary/12 text-primary"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    {opt.state ? "Enabled" : "Disabled"}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h2 className="text-[15px] font-semibold text-foreground">REST API Credentials</h2>
+              <p className="mt-1 text-[12px] text-muted-foreground">Used by Splunk, DefectDojo, and CI/CD secret checks</p>
+              <div className="mt-4 rounded-md border border-border bg-muted/50 p-3 font-mono text-[12px] text-foreground">
+                gib_live_98e4c1a0f77b2d43••••••••••••4b9e
+              </div>
+              <div className="mt-3 text-[11.5px] text-muted-foreground">
+                Last rotated: 01 Dec 2026 · Scope: ASM Read/Write + TI Feeds
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
