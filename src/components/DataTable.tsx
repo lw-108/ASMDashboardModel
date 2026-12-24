@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react"
-import { SelectDropdown } from "@/components/ui/select-dropdown"
+import { Pagination } from "@/components/ui/pagination"
 
 export interface DataTableColumn<T> {
   key: string
@@ -71,8 +70,8 @@ export function DataTable<T>({
               {columns.map((col, colIdx) => (
                 <th
                   key={col.key}
-                  className={`bg-[#1C2230] px-3 py-2.5 whitespace-nowrap ${
-                    colIdx === 0 ? "pl-5 text-left" : "text-center"
+                  className={`bg-[#1C2230] px-2.5 py-2 whitespace-nowrap ${
+                    colIdx === 0 ? "pl-4 text-left" : "text-center"
                   } ${stripTextAlign(col.headerClassName)}`}
                 >
                   {col.header}
@@ -103,8 +102,8 @@ export function DataTable<T>({
                   {columns.map((col, colIdx) => (
                     <td
                       key={col.key}
-                      className={`px-3 py-2.5 ${
-                        colIdx === 0 ? "text-left" : "text-center"
+                      className={`px-2.5 py-1.5 ${
+                        colIdx === 0 ? "pl-4 text-left" : "text-center"
                       } ${stripTextAlign(col.cellClassName)}`}
                     >
                       {col.render(row)}
@@ -117,84 +116,19 @@ export function DataTable<T>({
         </table>
       </div>
 
-      {/* Pinned Pagination Footer (zero wasted bottom margin) */}
+      {/* Global Reusable Pagination Footer */}
       {showPagination && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#1C2230] px-3.5 py-2 text-[12px] text-[#98A0B2]">
-          <div className="flex items-center gap-2.5">
-            <span>Per page</span>
-            <SelectDropdown
-              value={String(perPage)}
-              onValueChange={(val) => {
-                setPerPage(Number(val))
-                setPage(1)
-              }}
-              size="sm"
-              side="top"
-              ariaLabel="Rows per page"
-              contentClassName="min-w-[84px]"
-              options={perPageOptions.map((opt) => ({
-                value: String(opt),
-                label: String(opt),
-              }))}
-            />
-            <span>
-              Page {safePage} of {totalPages} · {data.length} total
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={safePage === 1}
-              aria-label="First page"
-              onClick={() => setPage(1)}
-              className="rounded-[4px] border border-white/[0.06] bg-[#212735] p-1 text-[#98A0B2] hover:text-white disabled:opacity-40"
-            >
-              <ChevronsLeft className="h-[13px] w-[13px]" />
-            </button>
-            <button
-              type="button"
-              disabled={safePage === 1}
-              aria-label="Previous page"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-[4px] border border-white/[0.06] bg-[#212735] p-1 text-[#98A0B2] hover:text-white disabled:opacity-40"
-            >
-              <ChevronLeft className="h-[13px] w-[13px]" />
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPage(p)}
-                className={`h-[25px] min-w-[25px] rounded-[4px] border px-1.5 text-[11.5px] font-medium ${
-                  p === safePage
-                    ? "border-[#364EE4] bg-[#364EE4] text-white"
-                    : "border-white/[0.06] bg-[#212735] text-[#BCC3D1] hover:text-white"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={safePage === totalPages}
-              aria-label="Next page"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-[4px] border border-white/[0.06] bg-[#212735] p-1 text-[#98A0B2] hover:text-white disabled:opacity-40"
-            >
-              <ChevronRight className="h-[13px] w-[13px]" />
-            </button>
-            <button
-              type="button"
-              disabled={safePage === totalPages}
-              aria-label="Last page"
-              onClick={() => setPage(totalPages)}
-              className="rounded-[4px] border border-white/[0.06] bg-[#212735] p-1 text-[#98A0B2] hover:text-white disabled:opacity-40"
-            >
-              <ChevronsRight className="h-[13px] w-[13px]" />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={safePage}
+          totalPages={totalPages}
+          perPage={perPage}
+          perPageOptions={perPageOptions}
+          onPageChange={setPage}
+          onPerPageChange={(next) => {
+            setPerPage(next)
+            setPage(1)
+          }}
+        />
       )}
     </div>
   )

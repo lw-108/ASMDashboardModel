@@ -2612,6 +2612,16 @@ export interface DiscoveredUrlRow {
 }
 
 export const DISCOVERED_URLS: DiscoveredUrlRow[] = [
+  {
+    id: "U-00",
+    webAddress:
+      "https://sso.acme-fin.com/oauth2/v2.1/authorize/callback/federation/enterprise/tenant/eu-west-1/production/session?client_id=acme-global-secops-dashboard-portal-prod-0192837465&redirect_uri=https%3A%2F%2Fciso.acme-fin.com%2Fportal-editor%2Fsnapshots%2Frestore%3Fview%3Ddetailed%26compare%3Dprevious&scope=openid+profile+email+offline_access+asm.read+findings.write&state=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9&response_type=code&prompt=consent",
+    foundIn: "Crawled",
+    statusCode: 302,
+    parameters: "client_id, redirect_uri, scope, state, response_type, prompt",
+    firstSeen: "Dec 15, 2026 04:22 AM",
+    lastSeen: "Dec 15, 2026 04:22 AM",
+  },
   { id: "U-01", webAddress: "https://ciso.acme-fin.com/_app/immutable/nodes/129.js", foundIn: "Crawled", statusCode: 200, parameters: "—", firstSeen: "Dec 11, 2026 04:21 AM", lastSeen: "Dec 15, 2026 04:21 AM" },
   { id: "U-02", webAddress: "https://ciso.acme-fin.com/_app/immutable/assets/122.css", foundIn: "Crawled", statusCode: 200, parameters: "—", firstSeen: "Dec 11, 2026 04:21 AM", lastSeen: "Dec 15, 2026 04:21 AM" },
   { id: "U-03", webAddress: "https://grc.acme-fin.com/delete-user/callback", foundIn: "Crawled", statusCode: 200, parameters: "user_id, redirect", firstSeen: "Dec 11, 2026 04:21 AM", lastSeen: "Dec 15, 2026 04:21 AM", riskFlag: "Sensitive Action" },

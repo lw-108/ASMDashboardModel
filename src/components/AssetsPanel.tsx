@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
-import { Download, Search, X, ZoomIn, ZoomOut } from "lucide-react"
+import { ArrowUpRight, BarChart3, Download, LayoutGrid, Rows3, Search, Table2, X, ZoomIn, ZoomOut } from "lucide-react"
 import { ASM_SERVICES, type AsmServiceRecord, type AsmServiceScreenshot } from "@/data/asmData"
 import { AssetFullDetail } from "@/components/AssetFullDetail"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
 import { TechIcon } from "@/components/TechIcon"
+import { SelectDropdown } from "@/components/ui/select-dropdown"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   DEFAULT_ACTIVE_FILTERS,
   UnifiedCascadeFilter,
@@ -144,6 +146,526 @@ function ScreenshotThumbnail({
   )
 }
 
+interface DistributionItem {
+  key: string
+  label: string
+  meta?: string
+  count: number
+  criticalCount: number
+  samples: string[]
+  mono?: boolean
+  badge?: React.ReactNode
+  onSelect: () => void
+}
+
+type DistributionLayout = "grid" | "cards" | "list" | "table"
+
+const DISTRIBUTION_LAYOUTS: Array<{
+  id: DistributionLayout
+  label: string
+  icon: typeof LayoutGrid
+}> = [
+  { id: "table", label: "Table", icon: Table2 },
+  { id: "grid", label: "Grid", icon: LayoutGrid },
+  { id: "cards", label: "Cards", icon: Rows3 },
+  { id: "list", label: "Bars", icon: BarChart3 },
+]
+
+function AssetDistributionView({
+  title,
+  search,
+  onSearchChange,
+  searchPlaceholder,
+  items,
+}: {
+  title: string
+  search: string
+  onSearchChange: (val: string) => void
+  searchPlaceholder: string
+  items: DistributionItem[]
+}) {
+  const [layout, setLayout] = useState<DistributionLayout>("table")
+  const totalServices = items.reduce((sum, it) => sum + it.count, 0)
+  const sorted = [...items].sort((a, b) => b.count - a.count)
+  const maxCount = Math.max(1, ...sorted.map((it) => it.count))
+
+  // Choose balanced column count so small sets fill the row without sparse gaps
+  const gridCols =
+    sorted.length <= 2
+      ? "sm:grid-cols-2"
+      : sorted.length <= 4
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {/* Search + Count + Layout Switcher */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <div className="relative min-w-[220px] flex-1 sm:max-w-[290px]">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={searchPlaceholder}
+            className="w-full rounded-[5px] border border-border bg-card py-[6px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+          />
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <span className="text-[12px] text-muted-foreground tabular-nums">
+            {sorted.length} entries · {totalServices} services
+          </span>
+          <div
+            role="group"
+            aria-label={`Switch ${title} view layout`}
+            className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted/40 p-0.5"
+          >
+            {DISTRIBUTION_LAYOUTS.map(({ id, label, icon: Icon }) => {
+              const active = layout === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setLayout(id)}
+                  aria-pressed={active}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2 text-[11.5px] font-medium transition-colors ${
+                    active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      {sorted.length === 0 ? (
+        <div className="flex items-center justify-center rounded-lg border border-border bg-card px-4 py-10 text-[13px] text-muted-foreground">
+          No matching {title.toLowerCase()} found.
+        </div>
+      ) : layout === "table" ? (
+        <DataTable
+          key={`${title}-table-${search}`}
+          data={sorted}
+          getRowKey={(item) => item.key}
+          onRowClick={(item) => item.onSelect()}
+          columns={[
+            {
+              key: "label",
+              header: title,
+              render: (item) =>
+                item.badge ? (
+                  item.badge
+                ) : (
+                  <TruncatedText
+                    value={item.label}
+                    maxWidthClass="max-w-[340px]"
+                    mono={item.mono}
+                    bold
+                  />
+                ),
+            },
+            {
+              key: "services",
+              header: "Services",
+              cellClassName: "text-[12.5px] font-semibold tabular-nums text-foreground",
+              render: (item) => item.count,
+            },
+            {
+              key: "share",
+              header: "Share",
+              cellClassName: "text-[12px] tabular-nums text-muted-foreground",
+              render: (item) =>
+                `${totalServices > 0 ? Math.round((item.count / totalServices) * 100) : 0}%`,
+            },
+          ]}
+        />
+      ) : layout === "list" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="space-y-2">
+              {sorted.map((item) => {
+                const share = totalServices > 0 ? Math.round((item.count / totalServices) * 100) : 0
+                const barWidth = Math.max(4, Math.round((item.count / maxCount) * 100))
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={item.onSelect}
+                    className="group w-full rounded-md border border-transparent px-2.5 py-1.5 text-left transition-colors hover:border-border hover:bg-muted/40"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {item.badge ? (
+                          <div className="shrink-0">{item.badge}</div>
+                        ) : (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <span
+                                  className={`truncate text-[12.5px] font-medium text-foreground ${
+                                    item.mono ? "font-mono text-[12px]" : ""
+                                  }`}
+                                >
+                                  {item.label}
+                                </span>
+                              }
+                            />
+                            <TooltipContent side="top" align="start" className="max-w-[360px] break-all text-[11px]">
+                              {item.label}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                        {item.meta ? (
+                          <span className="hidden truncate text-[11px] text-muted-foreground sm:inline">
+                            {item.meta}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2 text-[11.5px] tabular-nums">
+                        <span className="text-muted-foreground">{share}%</span>
+                        <span className="min-w-[24px] text-right font-semibold text-foreground">
+                          {item.count}
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                      </div>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all duration-300"
+                        style={{ width: `${barWidth}%` }}
+                      />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : layout === "cards" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {sorted.map((item) => {
+              const share = totalServices > 0 ? Math.round((item.count / totalServices) * 100) : 0
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={item.onSelect}
+                  className="group flex flex-col justify-between rounded-lg border border-border bg-card p-3.5 text-left transition-colors hover:border-primary/60"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      {item.badge ? (
+                        <div>{item.badge}</div>
+                      ) : (
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <div
+                                className={`truncate text-[13px] font-semibold text-foreground ${
+                                  item.mono ? "font-mono text-[12.5px]" : ""
+                                }`}
+                              >
+                                {item.label}
+                              </div>
+                            }
+                          />
+                          <TooltipContent side="top" align="start" className="max-w-[360px] break-all text-[11px]">
+                            {item.label}
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      {item.meta ? (
+                        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          {item.meta}
+                        </div>
+                      ) : null}
+                    </div>
+                    <span className="inline-flex h-[20px] shrink-0 items-center rounded-full border border-border bg-muted/60 px-2 text-[10.5px] font-medium text-muted-foreground tabular-nums">
+                      {share}%
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-end justify-between gap-2">
+                    <div>
+                      <div className="text-[22px] leading-none font-semibold tracking-tight text-foreground tabular-nums">
+                        {item.count}
+                      </div>
+                      <div className="mt-0.5 text-[10.5px] text-muted-foreground">
+                        {item.count === 1 ? "service" : "services"}
+                      </div>
+                    </div>
+                    {item.criticalCount > 0 ? (
+                      <span className="inline-flex h-[20px] items-center rounded-full border border-destructive/40 bg-destructive/15 px-2 text-[10px] font-medium text-destructive tabular-nums">
+                        {item.criticalCount} High/Crit
+                      </span>
+                    ) : (
+                      <span className="inline-flex h-[20px] items-center rounded-full border border-border bg-muted/40 px-2 text-[10px] font-medium text-muted-foreground">
+                        View
+                      </span>
+                    )}
+                  </div>
+
+                  {item.samples.length > 0 ? (
+                    <div className="mt-2.5 flex flex-wrap gap-1 border-t border-border/70 pt-2">
+                      {item.samples.slice(0, 2).map((sample) => (
+                        <span
+                          key={sample}
+                          className="max-w-full truncate rounded-[4px] border border-border bg-muted/40 px-1.5 py-[1px] font-mono text-[10px] text-muted-foreground"
+                        >
+                          {sample}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className={`grid grid-cols-1 gap-2.5 ${gridCols}`}>
+            {sorted.map((item) => {
+              const share = totalServices > 0 ? Math.round((item.count / totalServices) * 100) : 0
+              const barWidth = Math.max(4, Math.round((item.count / maxCount) * 100))
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={item.onSelect}
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-card px-3.5 py-3 text-left transition-colors hover:border-primary/60 hover:bg-muted/30"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      {item.badge ? (
+                        <div>{item.badge}</div>
+                      ) : (
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <div
+                                className={`truncate text-[13px] font-semibold text-foreground ${
+                                  item.mono ? "font-mono text-[12.5px]" : ""
+                                }`}
+                              >
+                                {item.label}
+                              </div>
+                            }
+                          />
+                          <TooltipContent side="top" align="start" className="max-w-[360px] break-all text-[11px]">
+                            {item.label}
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      {item.meta ? (
+                        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          {item.meta}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="shrink-0 text-right tabular-nums">
+                      <div className="text-[18px] leading-none font-semibold text-foreground">
+                        {item.count}
+                      </div>
+                      <div className="mt-0.5 text-[10.5px] text-muted-foreground">
+                        {share}%
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Subtle bottom share bar */}
+                  <div className="absolute right-0 bottom-0 left-0 h-[2px] bg-muted">
+                    <div
+                      className="h-full bg-primary transition-all duration-300"
+                      style={{ width: `${barWidth}%` }}
+                    />
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TruncatedText({
+  value,
+  maxWidthClass = "max-w-[160px]",
+  mono = false,
+  muted = false,
+  bold = false,
+}: {
+  value: string
+  maxWidthClass?: string
+  mono?: boolean
+  muted?: boolean
+  bold?: boolean
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            className={`inline-block ${maxWidthClass} cursor-default truncate align-middle text-[12px] ${
+              muted ? "text-muted-foreground" : "text-foreground"
+            } ${bold ? "font-medium" : ""} ${mono ? "font-mono text-[11.5px]" : ""}`}
+          >
+            {value}
+          </span>
+        }
+      />
+      <TooltipContent
+        side="top"
+        align="center"
+        className={`max-w-[420px] break-all text-[11px] ${mono ? "font-mono" : ""}`}
+      >
+        {value}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+function TruncatedChip({
+  value,
+  maxWidthClass = "max-w-[180px]",
+  mono = false,
+  muted = false,
+}: {
+  value: string
+  maxWidthClass?: string
+  mono?: boolean
+  muted?: boolean
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            className={`inline-flex h-[22px] ${maxWidthClass} cursor-default items-center rounded-[4px] border border-border px-2 text-[11px] transition-colors hover:border-primary/50 ${
+              muted
+                ? "bg-card text-muted-foreground hover:text-foreground"
+                : "bg-muted/60 font-medium text-foreground"
+            } ${mono ? "font-mono text-[10.5px]" : ""}`}
+          >
+            <span className="truncate">{value}</span>
+          </span>
+        }
+      />
+      <TooltipContent
+        side="top"
+        align="center"
+        className={`max-w-[420px] break-all text-[11px] ${mono ? "font-mono" : ""}`}
+      >
+        {value}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+function formatCertEndDate(daysLeft: number): string {
+  return new Date(Date.UTC(2026, 11, 24 + daysLeft)).toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  })
+}
+
+function getTechMeta(name: string): { description: string; categories: string[] } {
+  const key = name.toLowerCase()
+  if (key.includes("nginx"))
+    return { description: "Web server also used as a reverse proxy and load balancer.", categories: ["Web server", "Reverse proxy"] }
+  if (key.includes("openresty"))
+    return { description: "Nginx bundled with Lua scripting.", categories: ["Web server"] }
+  if (key.includes("hsts"))
+    return { description: "Header telling browsers to use HTTPS only.", categories: ["Security"] }
+  if (key.includes("express"))
+    return { description: "Small web framework for Node.js.", categories: ["Web framework"] }
+  if (key.includes("node.js"))
+    return { description: "Runs JavaScript on the server.", categories: ["Runtime"] }
+  if (key.includes("next.js"))
+    return { description: "Full-stack React framework for production web apps.", categories: ["Web framework"] }
+  if (key.includes("react"))
+    return { description: "Library for building user interfaces.", categories: ["JavaScript framework"] }
+  if (key.includes("jquery"))
+    return { description: "Lightweight JavaScript library for DOM manipulation.", categories: ["JavaScript library"] }
+  if (key.includes("tailwind"))
+    return { description: "Utility-first CSS framework for rapid UI development.", categories: ["UI framework"] }
+  if (key.includes("kong"))
+    return { description: "Cloud-native API gateway and service mesh layer.", categories: ["API gateway", "Reverse proxy"] }
+  if (key.includes("graphql"))
+    return { description: "Query language and runtime for flexible APIs.", categories: ["API"] }
+  if (key.includes("swagger"))
+    return { description: "Interactive OpenAPI documentation and testing UI.", categories: ["API docs"] }
+  if (key.includes("grpc"))
+    return { description: "High-performance RPC framework using HTTP/2.", categories: ["API", "Protocol"] }
+  if (key.includes("cloudflare"))
+    return { description: "Edge CDN, DNS, WAF, and DDoS protection platform.", categories: ["CDN", "Security"] }
+  if (key.includes("fastly"))
+    return { description: "Programmable edge cloud and content delivery network.", categories: ["CDN"] }
+  if (key.includes("http/3"))
+    return { description: "QUIC-based next-generation HTTP transport protocol.", categories: ["Protocol"] }
+  if (key.includes("aws s3"))
+    return { description: "Amazon Simple Storage Service object storage bucket.", categories: ["Cloud storage"] }
+  if (key.includes("postgresql"))
+    return { description: "Open-source relational database management system.", categories: ["Database"] }
+  if (key.includes("redis"))
+    return { description: "In-memory key-value data store and cache.", categories: ["Database", "Cache"] }
+  if (key.includes("kubernetes"))
+    return { description: "Container orchestration platform for automated deployment.", categories: ["Orchestration"] }
+  if (key.includes("argocd"))
+    return { description: "Declarative GitOps continuous delivery tool for Kubernetes.", categories: ["CI/CD", "DevOps"] }
+  if (key.includes("jenkins"))
+    return { description: "Automation server for building and deploying software.", categories: ["CI/CD"] }
+  if (key.includes("envoy"))
+    return { description: "Cloud-native edge and service proxy.", categories: ["Reverse proxy"] }
+  if (key.includes("apache"))
+    return { description: "Open-source HTTP web server software.", categories: ["Web server"] }
+  if (key.includes("iis"))
+    return { description: "Microsoft Internet Information Services web server.", categories: ["Web server"] }
+  if (key.includes("jetty"))
+    return { description: "Java HTTP server and Servlet container.", categories: ["Web server", "Java"] }
+  if (key.includes("php"))
+    return { description: "Server-side scripting language for web development.", categories: ["Runtime"] }
+  if (key.includes("laravel"))
+    return { description: "Modern PHP web application framework.", categories: ["Web framework"] }
+  if (key.includes("asp.net"))
+    return { description: "Microsoft web framework for .NET applications.", categories: ["Web framework"] }
+  if (key.includes("java"))
+    return { description: "Enterprise object-oriented runtime platform.", categories: ["Runtime"] }
+  if (key === "go")
+    return { description: "Compiled systems language for networked services.", categories: ["Runtime"] }
+  if (key.includes("grafana"))
+    return { description: "Observability and metrics visualization dashboard.", categories: ["Monitoring"] }
+  if (key.includes("prometheus"))
+    return { description: "Time-series monitoring and alerting toolkit.", categories: ["Monitoring"] }
+  if (key.includes("okta") || key.includes("keycloak"))
+    return { description: "Identity and single sign-on access management.", categories: ["IAM", "Security"] }
+  if (key.includes("pan-os") || key.includes("globalprotect") || key.includes("openvpn"))
+    return { description: "Network security appliance or VPN remote access gateway.", categories: ["Network", "Security"] }
+  if (key.includes("openssh") || key.includes("openssl"))
+    return { description: "Cryptographic transport and secure remote access library.", categories: ["Security"] }
+  if (key.includes("postfix") || key.includes("spf"))
+    return { description: "Mail transfer agent and email authentication policy.", categories: ["Email", "Security"] }
+  if (key.includes("stripe"))
+    return { description: "Client-side payment checkout JavaScript library.", categories: ["Payments"] }
+  if (key.includes("docusaurus"))
+    return { description: "Static site generator for product documentation.", categories: ["Documentation"] }
+  if (key.includes("ubuntu") || key.includes("windows"))
+    return { description: "Operating system powering the exposed service.", categories: ["Operating system"] }
+  if (key.includes("rdp"))
+    return { description: "Remote Desktop Protocol administrative interface.", categories: ["Remote access"] }
+  return { description: "Detected service technology component.", categories: ["Technology"] }
+}
+
 function downloadFile(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
@@ -157,6 +679,11 @@ function downloadFile(content: string, filename: string, mime: string) {
 export function AssetsPanel() {
   const [activeTab, setActiveTab] = useState<AssetSubTab>("Services")
   const [search, setSearch] = useState("")
+  const [subSearch, setSubSearch] = useState("")
+  const [hostTypeFilter, setHostTypeFilter] = useState<"all" | "Public host" | "Web application">("all")
+  const [tlsStateFilter, setTlsStateFilter] = useState<"all" | "expiring" | "valid">("all")
+  const [tlsSort, setTlsSort] = useState<"soonest" | "latest">("soonest")
+  const [dnsTypeFilter, setDnsTypeFilter] = useState<string>("all")
   const [filters, setFilters] = useState<ActiveFilterMap>(DEFAULT_ACTIVE_FILTERS)
   const [selectedAsset, setSelectedAsset] = useState<AsmServiceRecord | null>(null)
   const [fullPageAsset, setFullPageAsset] = useState<AsmServiceRecord | null>(null)
@@ -705,7 +1232,7 @@ export function AssetsPanel() {
       header: "Technologies",
       render: (row) =>
         row.technologies.length > 0 ? (
-          <div className="flex min-w-[140px] max-w-[230px] flex-wrap items-center gap-1.5">
+          <div className="mx-auto flex min-w-[140px] max-w-[230px] flex-wrap items-center justify-center gap-1.5">
             {row.technologies.map((tech) => (
               <button
                 key={tech}
@@ -730,28 +1257,48 @@ export function AssetsPanel() {
       header: "Certificate",
       render: (row) =>
         row.certificate ? (
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5">
+          <div className="mx-auto flex max-w-[185px] flex-col items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               <span
-                className={`inline-flex items-center rounded-full border px-1.5 py-[1px] text-[10px] font-medium ${
+                className={`inline-flex h-[20px] items-center rounded-full border px-2 text-[10px] font-medium whitespace-nowrap ${
                   row.certificate.daysLeft < 30
-                    ? "border-[#4D2C36] bg-[#2D1D26] text-[#D16B74]"
-                    : "border-[#1C473C] bg-[#132B25] text-[#4CD4A9]"
+                    ? "border-destructive/40 bg-destructive/15 text-destructive"
+                    : "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                 }`}
               >
                 SSL {row.certificate.daysLeft}d
               </span>
-              <span className="text-[10px] text-[#838C9E]">{row.certificate.tlsVersion}</span>
+              <span className="inline-flex h-[20px] items-center rounded-full border border-border bg-muted/60 px-2 text-[10px] font-medium whitespace-nowrap text-muted-foreground">
+                {row.certificate.tlsVersion}
+              </span>
             </div>
-            <div className="max-w-[165px] truncate text-[10.5px] text-[#98A0B2]">
-              {row.certificate.issuer}
-            </div>
-            <span className="inline-block max-w-[165px] truncate rounded-[3px] border border-white/[0.07] bg-[#161C2A] px-1.5 py-[1px] text-[10px] text-[#CBD2DF]">
-              {row.certificate.subject}
-            </span>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span className="inline-flex h-[20px] max-w-[175px] cursor-default items-center rounded-[4px] border border-border bg-card px-2 text-[10px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                    <span className="truncate">{row.certificate.issuer}</span>
+                  </span>
+                }
+              />
+              <TooltipContent side="top" align="center" className="max-w-[360px] break-words text-[11px]">
+                {row.certificate.issuer}
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span className="inline-flex h-[20px] max-w-[175px] cursor-default items-center rounded-[4px] border border-border bg-muted/60 px-2 text-[10px] font-medium text-foreground transition-colors hover:border-primary/50">
+                    <span className="truncate">{row.certificate.subject}</span>
+                  </span>
+                }
+              />
+              <TooltipContent side="top" align="center" className="max-w-[360px] break-all font-mono text-[11px]">
+                {row.certificate.subject}
+              </TooltipContent>
+            </Tooltip>
           </div>
         ) : (
-          <span className="text-[12px] text-[#6E788E]">—</span>
+          <span className="text-[12px] text-muted-foreground">—</span>
         ),
     },
     {
@@ -843,7 +1390,8 @@ export function AssetsPanel() {
   }, [])
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <TooltipProvider>
+      <div className="flex h-full min-h-0 flex-col gap-3">
       {fullPageAsset ? (
         <AssetFullDetail
           asset={fullPageAsset}
@@ -891,16 +1439,19 @@ export function AssetsPanel() {
             <button
               key={tab}
               type="button"
-              onClick={() => setActiveTab(tab)}
+              onClick={() => {
+                setActiveTab(tab)
+                setSubSearch("")
+              }}
               className={`relative pb-[9px] text-[13.5px] transition-colors ${
                 active
-                  ? "font-medium text-[#F4F6FA]"
-                  : "font-normal text-[#9099AC] hover:text-[#D1D7E4]"
+                  ? "font-medium text-foreground"
+                  : "font-normal text-muted-foreground hover:text-foreground"
               }`}
             >
               {tab}
               {active && (
-                <span className="absolute right-0 bottom-[-1px] left-0 h-[2px] rounded-full bg-[#85A5C8]" />
+                <span className="absolute right-0 bottom-[-1px] left-0 h-[2px] rounded-full bg-primary" />
               )}
             </button>
           )
@@ -941,362 +1492,609 @@ export function AssetsPanel() {
       )}
 
       {/* TECHNOLOGIES TAB */}
-      {activeTab === "Technologies" && (
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {techCounts.map(([tech, info]) => (
-              <button
-                key={tech}
-                type="button"
-                onClick={() => drillIntoServices(tech)}
-                className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-4 text-left transition-colors hover:border-[#85A5C8]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[15px] font-medium text-[#F4F6FA]">{tech}</span>
-                  <span className="rounded-[3px] border border-[#1C3554] bg-[#132238] px-2 py-0.5 text-[11px] text-[#4C92D4]">
-                    {info.count} services
-                  </span>
-                </div>
-                <div className="mt-2 flex justify-between text-[12px] text-[#98A0B2]">
-                  <span>{info.hosts.size} unique hosts</span>
-                  <span className={info.critical > 0 ? "text-[#D16B74]" : "text-[#838C9E]"}>
-                    {info.critical} Critical/High
-                  </span>
-                </div>
-                <div className="mt-3 h-[3px] w-full rounded-full bg-gradient-to-r from-[#1E2D4C] via-[#4458B8] to-[#B56183]" />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === "Technologies" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = techCounts
+          .map(([name, info]) => ({
+            name,
+            count: info.count,
+            ...getTechMeta(name),
+          }))
+          .filter(
+            (r) =>
+              !q ||
+              r.name.toLowerCase().includes(q) ||
+              r.description.toLowerCase().includes(q) ||
+              r.categories.some((c) => c.toLowerCase().includes(q))
+          )
+        return (
+          <>
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-[290px]">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={subSearch}
+                  onChange={(e) => setSubSearch(e.target.value)}
+                  placeholder="Search technology..."
+                  className="w-full rounded-[5px] border border-border bg-card py-[6px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <span className="text-[12px] text-muted-foreground tabular-nums">
+                {rows.length} entries
+              </span>
+            </div>
+            <DataTable
+              key={`tech-${subSearch}`}
+              data={rows}
+              getRowKey={(r) => r.name}
+              onRowClick={(r) => drillIntoServices(r.name)}
+              columns={[
+                {
+                  key: "tech",
+                  header: "Technology",
+                  render: (r) => (
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card">
+                        <TechIcon name={r.name} className="h-4 w-4 shrink-0" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-medium text-foreground">
+                          {r.name}
+                        </div>
+                        <div className="max-w-[340px] truncate text-[11.5px] text-muted-foreground">
+                          {r.description}
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: "categories",
+                  header: "Categories",
+                  render: (r) => (
+                    <div className="mx-auto flex flex-wrap items-center justify-center gap-1.5">
+                      {r.categories.map((cat) => (
+                        <span
+                          key={cat}
+                          className="inline-flex h-[22px] items-center rounded-full border border-border bg-muted/60 px-2.5 text-[11px] font-medium whitespace-nowrap text-foreground"
+                        >
+                          {cat}
+                        </span>
+                      ))}
+                    </div>
+                  ),
+                },
+                {
+                  key: "services",
+                  header: "Services",
+                  cellClassName: "text-[13px] font-semibold tabular-nums text-foreground",
+                  render: (r) => r.count,
+                },
+              ]}
+            />
+          </>
+        )
+      })()}
 
       {/* IPs TAB */}
-      {activeTab === "IPs" && (
-        <DataTable
-          data={ipGroups}
-          getRowKey={([ip]) => ip}
-          onRowClick={([ip]) => drillIntoServices(ip)}
-          columns={[
-            {
-              key: "ip",
-              header: "IP Address",
-              cellClassName: "font-mono text-[12.5px] font-medium text-[#85A5C8]",
-              render: ([ip]) => ip,
-            },
-            {
-              key: "ports",
-              header: "Exposed Ports",
-              cellClassName: "text-[12.5px] text-[#EEF1F7]",
-              render: ([, recs]) => recs.map((r) => r.port).join(", "),
-            },
-            {
-              key: "hosts",
-              header: "Mapped Hosts",
-              cellClassName: "text-[12.5px] text-[#BCC3D1]",
-              render: ([, recs]) => Array.from(new Set(recs.map((r) => r.host))).join(", "),
-            },
-            {
-              key: "risk",
-              header: "Highest Risk",
-              render: ([, recs]) => <RiskBadge risk={recs[0].riskLevel} />,
-            },
-            {
-              key: "time",
-              header: "Last Probed",
-              headerClassName: "text-right",
-              cellClassName: "text-right text-[12px] text-[#98A0B2]",
-              render: ([, recs]) => recs[0].time,
-            },
-          ]}
-        />
-      )}
+      {activeTab === "IPs" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = ipGroups.filter(([ip]) => !q || ip.toLowerCase().includes(q))
+        return (
+          <AssetDistributionView
+            title="IPs"
+            search={subSearch}
+            onSearchChange={setSubSearch}
+            searchPlaceholder="Search ip address..."
+            items={rows.map(([ip, recs]) => ({
+              key: ip,
+              label: ip,
+              mono: true,
+              meta: `${new Set(recs.map((r) => r.port)).size} ports`,
+              count: recs.length,
+              criticalCount: recs.filter((r) => r.riskLevel === "Critical" || r.riskLevel === "High").length,
+              samples: Array.from(new Set(recs.map((r) => r.host))),
+              onSelect: () => drillIntoServices(ip),
+            }))}
+          />
+        )
+      })()}
 
       {/* PORTS TAB */}
-      {activeTab === "Ports" && (
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {portGroups.map(([port, recs]) => (
-              <button
-                key={port}
-                type="button"
-                onClick={() => drillIntoServices(`:${port}`)}
-                className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-4 text-left hover:border-[#85A5C8]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[18px] font-semibold text-[#F4F6FA]">Port {port}</span>
-                  <span className="rounded-[3px] bg-[#161C2A] px-2 py-0.5 text-[11px] text-[#85A5C8]">
-                    {recs.length} services
-                  </span>
-                </div>
-                <div className="mt-1.5 text-[12px] text-[#98A0B2]">{recs[0].protocol}</div>
-                <div className="mt-2 truncate text-[11px] text-[#7B8498]">
-                  e.g. {recs[0].host}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === "Ports" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = portGroups.filter(([port]) => !q || String(port).includes(q))
+        return (
+          <AssetDistributionView
+            title="Ports"
+            search={subSearch}
+            onSearchChange={setSubSearch}
+            searchPlaceholder="Search port..."
+            items={rows.map(([port, recs]) => ({
+              key: String(port),
+              label: `Port ${port}`,
+              mono: true,
+              meta: recs[0].protocol.toUpperCase(),
+              count: recs.length,
+              criticalCount: recs.filter((r) => r.riskLevel === "Critical" || r.riskLevel === "High").length,
+              samples: Array.from(new Set(recs.map((r) => r.host))),
+              onSelect: () => drillIntoServices(`:${port}`),
+            }))}
+          />
+        )
+      })()}
 
       {/* HOSTS TAB */}
-      {activeTab === "Hosts" && (
-        <DataTable
-          data={hostGroups}
-          getRowKey={([host]) => host}
-          onRowClick={([host]) => drillIntoServices(host)}
-          columns={[
-            {
-              key: "host",
-              header: "Hostname",
-              cellClassName: "text-[12.5px] font-medium text-[#F4F6FA]",
-              render: ([host]) => host,
-            },
-            {
-              key: "ip",
-              header: "IP",
-              cellClassName: "font-mono text-[12.5px] text-[#BCC3D1]",
-              render: ([, recs]) => recs[0].ip,
-            },
-            {
-              key: "ports",
-              header: "Services / Ports",
-              cellClassName: "text-[12.5px] text-[#85A5C8]",
-              render: ([, recs]) => recs.map((r) => r.port).join(", "),
-            },
-            {
-              key: "tech",
-              header: "Technologies",
-              cellClassName: "text-[12.5px] text-[#98A0B2]",
-              render: ([, recs]) =>
-                Array.from(new Set(recs.flatMap((r) => r.technologies))).join(", ") || "—",
-            },
-            {
-              key: "risk",
-              header: "Risk",
-              render: ([, recs]) => <RiskBadge risk={recs[0].riskLevel} />,
-            },
-          ]}
-        />
-      )}
+      {activeTab === "Hosts" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = hostGroups
+          .map(([host, recs]) => {
+            const hasWeb = recs.some((r) => Boolean(r.statusCode) || r.protocol.startsWith("http"))
+            const assetType = hasWeb ? "Web application" : "Public host"
+            const assetName = hasWeb ? `${recs[0].protocol.split(" ")[0]}://${host}` : host
+            const openFindings = recs.filter(
+              (r) => r.riskLevel === "Critical" || r.riskLevel === "High"
+            ).length
+            return {
+              host,
+              assetName,
+              assetType,
+              openServices: recs.length,
+              openFindings,
+              firstSeen: recs[recs.length - 1].time,
+              lastSeen: recs[0].time,
+            }
+          })
+          .filter((r) => {
+            if (hostTypeFilter !== "all" && r.assetType !== hostTypeFilter) return false
+            return !q || r.assetName.toLowerCase().includes(q) || r.assetType.toLowerCase().includes(q)
+          })
+        return (
+          <>
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-[290px]">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={subSearch}
+                  onChange={(e) => setSubSearch(e.target.value)}
+                  placeholder="Search assets..."
+                  className="w-full rounded-[5px] border border-border bg-card py-[6px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <SelectDropdown
+                value={hostTypeFilter}
+                onValueChange={(v) => setHostTypeFilter(v as typeof hostTypeFilter)}
+                ariaLabel="Filter host type"
+                options={[
+                  { value: "all", label: "All types" },
+                  { value: "Public host", label: "Public host" },
+                  { value: "Web application", label: "Web application" },
+                ]}
+              />
+            </div>
+            <DataTable
+              key={`hosts-${subSearch}-${hostTypeFilter}`}
+              data={rows}
+              getRowKey={(r) => r.host}
+              onRowClick={(r) => drillIntoServices(r.host)}
+              columns={[
+                {
+                  key: "asset",
+                  header: "Asset",
+                  render: (r) => (
+                    <TruncatedChip value={r.assetName} maxWidthClass="max-w-[200px]" mono />
+                  ),
+                },
+                {
+                  key: "type",
+                  header: "Type",
+                  cellClassName: "text-[12.5px] text-muted-foreground whitespace-nowrap",
+                  render: (r) => r.assetType,
+                },
+                {
+                  key: "openServices",
+                  header: "Open Services",
+                  cellClassName: "text-[12.5px] font-medium tabular-nums text-foreground",
+                  render: (r) => r.openServices,
+                },
+                {
+                  key: "openFindings",
+                  header: "Open Findings",
+                  cellClassName: "text-[12.5px] font-medium tabular-nums text-foreground",
+                  render: (r) => r.openFindings,
+                },
+                {
+                  key: "firstSeen",
+                  header: "First Seen",
+                  cellClassName: "whitespace-nowrap text-[12px] text-muted-foreground",
+                  render: (r) => r.firstSeen,
+                },
+                {
+                  key: "lastSeen",
+                  header: "Last Seen",
+                  cellClassName: "whitespace-nowrap text-[12px] text-muted-foreground",
+                  render: (r) => r.lastSeen,
+                },
+              ]}
+            />
+          </>
+        )
+      })()}
 
       {/* DOMAINS TAB */}
-      {activeTab === "Domains" && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {domainGroups.map(([domain, recs]) => (
-            <button
-              key={domain}
-              type="button"
-              onClick={() => drillIntoServices(domain)}
-              className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-5 text-left hover:border-[#85A5C8]"
-            >
-              <div className="text-[17px] font-medium text-[#F4F6FA]">{domain}</div>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-[12px] text-[#98A0B2]">
-                <div>Services: <strong className="text-[#EEF1F7]">{recs.length}</strong></div>
-                <div>Unique Hosts: <strong className="text-[#EEF1F7]">{new Set(recs.map((r) => r.host)).size}</strong></div>
-                <div>Critical: <strong className="text-[#D16B74]">{recs.filter((r) => r.riskLevel === "Critical").length}</strong></div>
-                <div>TLS Certs: <strong className="text-[#4CD4A9]">{recs.filter((r) => r.certificate).length}</strong></div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
+      {activeTab === "Domains" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = domainGroups.filter(([domain]) => !q || domain.toLowerCase().includes(q))
+        return (
+          <AssetDistributionView
+            title="Domains"
+            search={subSearch}
+            onSearchChange={setSubSearch}
+            searchPlaceholder="Search domain..."
+            items={rows.map(([domain, recs]) => ({
+              key: domain,
+              label: domain,
+              meta: `${new Set(recs.map((r) => r.host)).size} unique hosts · ${recs.filter((r) => r.certificate).length} TLS certs`,
+              count: recs.length,
+              criticalCount: recs.filter((r) => r.riskLevel === "Critical" || r.riskLevel === "High").length,
+              samples: Array.from(new Set(recs.map((r) => r.host))),
+              onSelect: () => drillIntoServices(domain),
+            }))}
+          />
+        )
+      })()}
 
       {/* STATUS CODES TAB */}
-      {activeTab === "Status codes" && (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {statusGroups.map(([code, recs]) => (
-            <div key={code} className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-              <div className="flex items-center justify-between">
-                <StatusCodePill code={code} />
-                <span className="text-[12px] text-[#98A0B2]">{recs.length} endpoints</span>
-              </div>
-              <div className="mt-3 space-y-1 text-[11.5px] text-[#BCC3D1]">
-                {recs.slice(0, 3).map((r) => (
-                  <div key={r.id} className="truncate">{r.host}:{r.port}</div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {activeTab === "Status codes" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = statusGroups.filter(([code]) => !q || String(code).includes(q))
+        return (
+          <AssetDistributionView
+            title="Status codes"
+            search={subSearch}
+            onSearchChange={setSubSearch}
+            searchPlaceholder="Search status code..."
+            items={rows.map(([code, recs]) => ({
+              key: String(code),
+              label: `HTTP ${code}`,
+              badge: <StatusCodePill code={code} />,
+              meta: recs[0].title ?? "HTTP response",
+              count: recs.length,
+              criticalCount: recs.filter((r) => r.riskLevel === "Critical" || r.riskLevel === "High").length,
+              samples: Array.from(new Set(recs.map((r) => `${r.host}:${r.port}`))),
+              onSelect: () => drillIntoServices(String(code)),
+            }))}
+          />
+        )
+      })()}
 
       {/* TITLES TAB */}
-      {activeTab === "Titles" && (
-        <DataTable
-          data={ASM_SERVICES.filter((s) => s.title)}
-          getRowKey={(s) => s.id}
-          onRowClick={(s) => drillIntoServices(s.host)}
-          columns={[
-            {
-              key: "title",
-              header: "HTTP Page Title",
-              cellClassName: "text-[12.5px] font-medium text-[#F4F6FA]",
-              render: (s) => s.title,
-            },
-            {
-              key: "service",
-              header: "Service",
-              cellClassName: "text-[12.5px] text-[#85A5C8]",
-              render: (s) => `${s.host}:${s.port}`,
-            },
-            {
-              key: "status",
-              header: "Status",
-              render: (s) => (s.statusCode ? <StatusCodePill code={s.statusCode} /> : "—"),
-            },
-            {
-              key: "risk",
-              header: "Risk",
-              render: (s) => <RiskBadge risk={s.riskLevel} />,
-            },
-          ]}
-        />
-      )}
+      {activeTab === "Titles" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const titleMap = new Map<string, AsmServiceRecord[]>()
+        ASM_SERVICES.forEach((s) => {
+          if (!s.title) return
+          const list = titleMap.get(s.title) ?? []
+          list.push(s)
+          titleMap.set(s.title, list)
+        })
+        const rows = Array.from(titleMap.entries()).filter(
+          ([title]) => !q || title.toLowerCase().includes(q)
+        )
+        return (
+          <AssetDistributionView
+            title="Titles"
+            search={subSearch}
+            onSearchChange={setSubSearch}
+            searchPlaceholder="Search page title..."
+            items={rows.map(([title, recs]) => ({
+              key: title,
+              label: title,
+              meta: recs[0].statusCode ? `HTTP ${recs[0].statusCode}` : undefined,
+              count: recs.length,
+              criticalCount: recs.filter((r) => r.riskLevel === "Critical" || r.riskLevel === "High").length,
+              samples: Array.from(new Set(recs.map((r) => `${r.host}:${r.port}`))),
+              onSelect: () => drillIntoServices(title),
+            }))}
+          />
+        )
+      })()}
 
       {/* WEB SERVERS TAB */}
-      {activeTab === "Web servers" && (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {webServerGroups.map(([srv, recs]) => (
-            <div key={srv} className="rounded-[6px] border border-white/[0.04] bg-[#212735] p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[15px] font-medium text-[#F4F6FA]">{srv}</span>
-                <span className="rounded-[3px] bg-[#161C2A] px-2 py-0.5 text-[11px] text-[#4C92D4]">
-                  {recs.length} instances
-                </span>
+      {activeTab === "Web servers" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = webServerGroups.filter(([srv]) => !q || srv.toLowerCase().includes(q))
+        return (
+          <AssetDistributionView
+            title="Web servers"
+            search={subSearch}
+            onSearchChange={setSubSearch}
+            searchPlaceholder="Search web server..."
+            items={rows.map(([srv, recs]) => ({
+              key: srv,
+              label: srv,
+              meta: `${new Set(recs.map((r) => r.domain)).size} domains`,
+              count: recs.length,
+              criticalCount: recs.filter((r) => r.riskLevel === "Critical" || r.riskLevel === "High").length,
+              samples: Array.from(new Set(recs.map((r) => `${r.host}:${r.port}`))),
+              onSelect: () => drillIntoServices(srv),
+            }))}
+          />
+        )
+      })()}
+
+      {/* TLS TAB */}
+      {activeTab === "TLS" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const rows = ASM_SERVICES.filter((s) => s.certificate)
+          .filter((s) => {
+            const isExpiring = s.certificate!.daysLeft < 30
+            if (tlsStateFilter === "expiring" && !isExpiring) return false
+            if (tlsStateFilter === "valid" && isExpiring) return false
+            if (!q) return true
+            return (
+              s.host.toLowerCase().includes(q) ||
+              s.ip.toLowerCase().includes(q) ||
+              s.certificate!.subject.toLowerCase().includes(q) ||
+              s.certificate!.issuer.toLowerCase().includes(q)
+            )
+          })
+          .sort((a, b) =>
+            tlsSort === "soonest"
+              ? a.certificate!.daysLeft - b.certificate!.daysLeft
+              : b.certificate!.daysLeft - a.certificate!.daysLeft
+          )
+        return (
+          <>
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-[290px]">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={subSearch}
+                  onChange={(e) => setSubSearch(e.target.value)}
+                  placeholder="Search certificates..."
+                  className="w-full rounded-[5px] border border-border bg-card py-[6px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
               </div>
-              <div className="mt-2.5 space-y-1 text-[11.5px] text-[#98A0B2]">
-                {recs.map((r) => (
-                  <div key={r.id} className="truncate">{r.host}:{r.port}</div>
+              <SelectDropdown
+                value={tlsStateFilter}
+                onValueChange={(v) => setTlsStateFilter(v as typeof tlsStateFilter)}
+                ariaLabel="Filter certificate state"
+                options={[
+                  { value: "all", label: "All states" },
+                  { value: "expiring", label: "Expiring soon" },
+                  { value: "valid", label: "Valid" },
+                ]}
+              />
+              <SelectDropdown
+                value={tlsSort}
+                onValueChange={(v) => setTlsSort(v as typeof tlsSort)}
+                ariaLabel="Sort certificates"
+                options={[
+                  { value: "soonest", label: "Ending soonest" },
+                  { value: "latest", label: "Ending latest" },
+                ]}
+              />
+            </div>
+            <DataTable
+              key={`tls-${subSearch}-${tlsStateFilter}-${tlsSort}`}
+              data={rows}
+              getRowKey={(s) => s.id}
+              onRowClick={(s) => drillIntoServices(s.host)}
+              columns={[
+                {
+                  key: "host",
+                  header: "Host",
+                  cellClassName: "max-w-[170px]",
+                  render: (s) => (
+                    <TruncatedText
+                      value={s.protocol.startsWith("http") ? `https://${s.host}` : s.host}
+                      maxWidthClass="max-w-[155px]"
+                      bold
+                    />
+                  ),
+                },
+                {
+                  key: "subject",
+                  header: "Subject",
+                  cellClassName: "max-w-[155px]",
+                  render: (s) => (
+                    <TruncatedText
+                      value={`CN=${s.certificate!.subject}`}
+                      maxWidthClass="max-w-[140px]"
+                      mono
+                    />
+                  ),
+                },
+                {
+                  key: "names",
+                  header: "Names",
+                  cellClassName: "max-w-[145px]",
+                  render: (s) => (
+                    <TruncatedText
+                      value={s.certificate!.subject}
+                      maxWidthClass="max-w-[130px]"
+                      muted
+                    />
+                  ),
+                },
+                {
+                  key: "issuer",
+                  header: "Issuer",
+                  cellClassName: "max-w-[165px]",
+                  render: (s) => (
+                    <TruncatedText
+                      value={s.certificate!.issuer}
+                      maxWidthClass="max-w-[150px]"
+                      muted
+                    />
+                  ),
+                },
+                {
+                  key: "ends",
+                  header: "Ends",
+                  cellClassName: "whitespace-nowrap text-[11.5px] text-muted-foreground tabular-nums",
+                  render: (s) => formatCertEndDate(s.certificate!.daysLeft),
+                },
+                {
+                  key: "state",
+                  header: "State",
+                  cellClassName: "whitespace-nowrap",
+                  render: (s) => {
+                    const expiring = s.certificate!.daysLeft < 30
+                    return (
+                      <span
+                        className={`inline-flex h-[20px] items-center rounded-full border px-2 text-[10.5px] font-medium whitespace-nowrap ${
+                          expiring
+                            ? "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                            : "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        }`}
+                      >
+                        {expiring ? "Expiring soon" : "Valid"}
+                      </span>
+                    )
+                  },
+                },
+              ]}
+            />
+          </>
+        )
+      })()}
+
+      {/* DNS TAB */}
+      {activeTab === "DNS" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const allTypes = Array.from(new Set(ASM_SERVICES.map((s) => s.dnsType))).sort()
+        const rows = ASM_SERVICES.filter((s) => {
+          if (dnsTypeFilter !== "all" && s.dnsType !== dnsTypeFilter) return false
+          if (!q) return true
+          return (
+            s.host.toLowerCase().includes(q) ||
+            s.dnsValue.toLowerCase().includes(q) ||
+            s.dnsType.toLowerCase().includes(q)
+          )
+        })
+        return (
+          <>
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-[290px]">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={subSearch}
+                  onChange={(e) => setSubSearch(e.target.value)}
+                  placeholder="Search DNS records..."
+                  className="w-full rounded-[5px] border border-border bg-card py-[6px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <SelectDropdown
+                value={dnsTypeFilter}
+                onValueChange={setDnsTypeFilter}
+                ariaLabel="Filter DNS record type"
+                options={[
+                  { value: "all", label: "All record types" },
+                  ...allTypes.map((t) => ({ value: t, label: t })),
+                ]}
+              />
+            </div>
+            <DataTable
+              key={`dns-${subSearch}-${dnsTypeFilter}`}
+              data={rows}
+              getRowKey={(s) => s.id}
+              onRowClick={(s) => drillIntoServices(s.host)}
+              columns={[
+                {
+                  key: "name",
+                  header: "Name",
+                  render: (s) => (
+                    <TruncatedChip value={s.host} maxWidthClass="max-w-[175px]" mono />
+                  ),
+                },
+                {
+                  key: "type",
+                  header: "Type",
+                  render: (s) => (
+                    <span className="inline-flex h-[20px] min-w-[34px] items-center justify-center rounded-full border border-border bg-muted/60 px-2 text-[10px] font-semibold tracking-wide text-foreground">
+                      {s.dnsType}
+                    </span>
+                  ),
+                },
+                {
+                  key: "value",
+                  header: "Value",
+                  render: (s) => (
+                    <TruncatedChip value={s.dnsValue} maxWidthClass="max-w-[200px]" mono muted />
+                  ),
+                },
+                {
+                  key: "firstSeen",
+                  header: "First Seen",
+                  cellClassName: "whitespace-nowrap text-[12px] text-muted-foreground",
+                  render: (s) => s.time,
+                },
+                {
+                  key: "lastSeen",
+                  header: "Last Seen",
+                  cellClassName: "whitespace-nowrap text-[12px] text-muted-foreground",
+                  render: (s) => s.time,
+                },
+              ]}
+            />
+          </>
+        )
+      })()}
+
+      {/* SCREENSHOTS GALLERY TAB */}
+      {activeTab === "Screenshots" && (() => {
+        const q = subSearch.trim().toLowerCase()
+        const shots = ASM_SERVICES.filter((s) => s.screenshot).filter(
+          (s) =>
+            !q ||
+            s.host.toLowerCase().includes(q) ||
+            s.screenshot!.subtitle.toLowerCase().includes(q)
+        )
+        return (
+          <>
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-[290px]">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-[14px] w-[14px] -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={subSearch}
+                  onChange={(e) => setSubSearch(e.target.value)}
+                  placeholder="Search screenshots..."
+                  className="w-full rounded-[5px] border border-border bg-card py-[6px] pr-3 pl-8 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <span className="text-[12px] text-muted-foreground tabular-nums">
+                {shots.length} entries
+              </span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {shots.map((s) => (
+                  <div
+                    key={s.id}
+                    onClick={() => openScreenshotDialog(s)}
+                    className="cursor-zoom-in rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-primary/60"
+                  >
+                    <div className="flex justify-center">
+                      <ScreenshotThumbnail shot={s.screenshot} onClick={() => openScreenshotDialog(s)} />
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <div className="truncate text-[13px] font-medium text-foreground">
+                        {s.host}:{s.port}
+                      </div>
+                      {s.statusCode ? <StatusCodePill code={s.statusCode} /> : null}
+                    </div>
+                    <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+                      {s.screenshot!.subtitle || "No title recorded."}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* TLS TAB */}
-      {activeTab === "TLS" && (
-        <DataTable
-          data={ASM_SERVICES.filter((s) => s.certificate)}
-          getRowKey={(s) => s.id}
-          onRowClick={(s) => drillIntoServices(s.host)}
-          columns={[
-            {
-              key: "subject",
-              header: "Subject / SAN",
-              cellClassName: "text-[12.5px] font-medium text-[#F4F6FA]",
-              render: (s) => s.certificate!.subject,
-            },
-            {
-              key: "issuer",
-              header: "Issuer",
-              cellClassName: "text-[12.5px] text-[#BCC3D1]",
-              render: (s) => s.certificate!.issuer,
-            },
-            {
-              key: "validity",
-              header: "Validity",
-              render: (s) => (
-                <span
-                  className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                    s.certificate!.daysLeft < 30
-                      ? "border-[#4D2C36] bg-[#2D1D26] text-[#D16B74]"
-                      : "border-[#1C473C] bg-[#132B25] text-[#4CD4A9]"
-                  }`}
-                >
-                  SSL {s.certificate!.daysLeft}d
-                </span>
-              ),
-            },
-            {
-              key: "cipher",
-              header: "Protocol & Cipher",
-              cellClassName: "text-[11.5px] text-[#98A0B2]",
-              render: (s) => `${s.certificate!.tlsVersion} · ${s.certificate!.cipher}`,
-            },
-            {
-              key: "service",
-              header: "Service",
-              cellClassName: "text-[12.5px] text-[#85A5C8]",
-              render: (s) => `${s.host}:${s.port}`,
-            },
-          ]}
-        />
-      )}
-
-      {/* DNS TAB */}
-      {activeTab === "DNS" && (
-        <DataTable
-          data={ASM_SERVICES}
-          getRowKey={(s) => s.id}
-          onRowClick={(s) => drillIntoServices(s.host)}
-          columns={[
-            {
-              key: "record",
-              header: "Record",
-              render: (s) => (
-                <span className="rounded-full border border-white/[0.08] bg-[#161C2A] px-2 py-0.5 text-[11px] font-semibold text-[#85A5C8]">
-                  {s.dnsType}
-                </span>
-              ),
-            },
-            {
-              key: "host",
-              header: "Host",
-              cellClassName: "text-[12.5px] font-medium text-[#F4F6FA]",
-              render: (s) => s.host,
-            },
-            {
-              key: "target",
-              header: "Resolved Target",
-              cellClassName: "font-mono text-[12.5px] text-[#CBD2DF]",
-              render: (s) => s.dnsValue,
-            },
-            {
-              key: "domain",
-              header: "Domain",
-              cellClassName: "text-[12.5px] text-[#98A0B2]",
-              render: (s) => s.domain,
-            },
-            {
-              key: "time",
-              header: "Last Verified",
-              headerClassName: "text-right",
-              cellClassName: "text-right text-[12px] text-[#98A0B2]",
-              render: (s) => s.time,
-            },
-          ]}
-        />
-      )}
-
-      {/* SCREENSHOTS GALLERY TAB */}
-      {activeTab === "Screenshots" && (
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {ASM_SERVICES.filter((s) => s.screenshot).map((s) => (
-              <div
-                key={s.id}
-                onClick={() => openScreenshotDialog(s)}
-                className="cursor-zoom-in rounded-[6px] border border-white/[0.05] bg-[#212735] p-3.5 transition-colors hover:border-[#5B7CFA]/50"
-              >
-                <div className="flex justify-center">
-                  <ScreenshotThumbnail shot={s.screenshot} onClick={() => openScreenshotDialog(s)} />
-                </div>
-                <div className="mt-3 truncate text-[13px] font-medium text-[#F4F6FA]">
-                  {s.host}:{s.port}
-                </div>
-                <div className="mt-0.5 truncate text-[11.5px] text-[#98A0B2]">
-                  {s.screenshot!.subtitle}
-                </div>
-                <div className="mt-2 flex items-center justify-between">
-                  <RiskBadge risk={s.riskLevel} />
-                  <span className="text-[11px] text-[#838C9E]">{s.time}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+          </>
+        )
+      })()}
 
         </>
       )}
@@ -1763,6 +2561,7 @@ export function AssetsPanel() {
           </div>
         )
       })()}
-    </div>
+      </div>
+    </TooltipProvider>
   )
 }

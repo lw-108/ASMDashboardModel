@@ -1437,7 +1437,7 @@ export function AskAiChat() {
               {activeThread && activeThread.messages.length === 0 ? (
                 <div className="flex min-h-[340px] flex-col items-center justify-center px-4 py-12 text-center">
                   <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-muted/60 text-primary">
-                    <Sparkles className="h-5 w-5" />
+                    <Bot className="h-5 w-5" />
                   </div>
                   <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-foreground">
                     Ask about your attack surface

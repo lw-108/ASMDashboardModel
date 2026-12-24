@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Cloud,
   Copy,
@@ -46,6 +45,7 @@ import { DataTable, type DataTableColumn } from "@/components/DataTable"
 import { TechIcon } from "@/components/TechIcon"
 import { SelectDropdown } from "@/components/ui/select-dropdown"
 import { IconsWallPage } from "@/components/IconsWallPage"
+import { Pagination } from "@/components/ui/pagination"
 import {
   Tooltip,
   TooltipContent,
@@ -1097,36 +1097,12 @@ export function DesignStudio() {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => setDemoPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card text-foreground hover:bg-accent"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                {[1, 2, 3, 4].map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setDemoPage(p)}
-                    className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-[12px] font-medium tabular-nums transition-colors ${
-                      demoPage === p
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-card text-foreground hover:bg-accent"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setDemoPage((p) => Math.min(4, p + 1))}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card text-foreground hover:bg-accent"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
+              <Pagination
+                page={demoPage}
+                totalPages={4}
+                onPageChange={setDemoPage}
+                compact
+              />
 
               <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
