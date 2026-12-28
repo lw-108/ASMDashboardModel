@@ -14,11 +14,6 @@ import {
   CopyPlus,
   Database,
   Download,
-  File as FileIcon,
-  FileArchive,
-  FileCode,
-  FileImage,
-  FileSpreadsheet,
   FileText,
   Folder,
   FolderPlus,
@@ -42,9 +37,14 @@ import {
 } from "lucide-react"
 
 import { ASM_SERVICES } from "@/data/asmData"
-import { SidebarCollapseIcon } from "@/components/icons"
-import { TechIcon } from "@/components/TechIcon"
-import { Slash } from "@/components/slash"
+import {
+  detectFileKind,
+  FileTypeIcon,
+  SidebarCollapseIcon,
+  Slash,
+  TechIcon,
+  type AttachmentKind,
+} from "@/components/app-icons"
 import {
   ChatContainerContent,
   ChatContainerRoot,
@@ -74,8 +74,6 @@ import { ScrollButton } from "@/components/ui/scroll-button"
 /* ==========================================================================
    Types
    ========================================================================== */
-
-type AttachmentKind = "image" | "archive" | "document" | "spreadsheet" | "code" | "other"
 
 interface ChatAttachment {
   id: string
@@ -192,39 +190,10 @@ const TECH_CATALOG: Array<{ id: string; name: string; category: string; Icon: ty
   { id: "tech-react", name: "React", category: "Frontend", Icon: Layers },
 ]
 
-function detectFileKind(filename: string): AttachmentKind {
-  const ext = filename.split(".").pop()?.toLowerCase() ?? ""
-  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(ext)) return "image"
-  if (["zip", "tar", "gz", "7z", "rar", "tgz"].includes(ext)) return "archive"
-  if (["pdf", "doc", "docx", "txt", "md", "rtf"].includes(ext)) return "document"
-  if (["csv", "xlsx", "xls"].includes(ext)) return "spreadsheet"
-  if (["json", "js", "ts", "tsx", "py", "yaml", "yml", "xml", "log", "sh", "sql"].includes(ext)) {
-    return "code"
-  }
-  return "other"
-}
-
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function FileTypeIcon({ kind, className = "h-3.5 w-3.5" }: { kind: AttachmentKind; className?: string }) {
-  switch (kind) {
-    case "image":
-      return <FileImage className={`${className} text-sky-400`} />
-    case "archive":
-      return <FileArchive className={`${className} text-amber-400`} />
-    case "document":
-      return <FileText className={`${className} text-rose-400`} />
-    case "spreadsheet":
-      return <FileSpreadsheet className={`${className} text-emerald-400`} />
-    case "code":
-      return <FileCode className={`${className} text-violet-400`} />
-    default:
-      return <FileIcon className={`${className} text-muted-foreground`} />
-  }
 }
 
 function TechIconBadge({ name }: { name: string }) {

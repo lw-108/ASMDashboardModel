@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from "react"
+import { lazy, Suspense, useState, type ComponentType } from "react"
 import { Info, Plus, X } from "lucide-react"
 
 import {
@@ -28,38 +28,35 @@ import {
   SidebarUrlsIcon,
 } from "@/components/icons"
 import { ThreatActorCard } from "@/components/ThreatActorCard"
-import { TopBarControls } from "@/components/TopBarControls"
+import { SidebarProfileMenu, TopBarControls } from "@/components/TopBarControls"
 import { AsmDashboardOverview } from "@/components/AsmDashboardOverview"
-import {
-  AsmAskView,
-  AsmAssetsView,
-  AsmChangesView,
-  AsmEnginesView,
-  AsmExposureView,
-  AsmFindingsView,
-  AsmIntegrationsView,
-  AsmJobRegistryView,
-  AsmPlanView,
-  AsmReportsView,
-  AsmScansView,
-  AsmTargetsView,
-  AsmTopologyView,
-  AsmUrlsView,
-} from "@/components/AsmViews"
-import {
-  ActorsDirectoryTab,
-  AnalystReportsTab,
-  AttacksView,
-  CompromisedLeaksView,
-  DarkwebTab,
-  LastThreatsTab,
-  MalwareView,
-  ServiceDeskView,
-  SettingsView,
-  SuspiciousIpView,
-  ThreatGraphView,
-  ThreatTemplatesSubTab,
-} from "@/components/ThreatIntelViews"
+const AsmAskView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmAskView })))
+const AsmAssetsView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmAssetsView })))
+const AsmChangesView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmChangesView })))
+const AsmEnginesView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmEnginesView })))
+const AsmExposureView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmExposureView })))
+const AsmFindingsView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmFindingsView })))
+const AsmIntegrationsView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmIntegrationsView })))
+const AsmJobRegistryView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmJobRegistryView })))
+const AsmPlanView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmPlanView })))
+const AsmReportsView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmReportsView })))
+const AsmScansView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmScansView })))
+const AsmTargetsView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmTargetsView })))
+const AsmTopologyView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmTopologyView })))
+const AsmUrlsView = lazy(() => import("@/components/AsmViews").then((m) => ({ default: m.AsmUrlsView })))
+
+const ActorsDirectoryTab = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.ActorsDirectoryTab })))
+const AnalystReportsTab = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.AnalystReportsTab })))
+const AttacksView = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.AttacksView })))
+const CompromisedLeaksView = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.CompromisedLeaksView })))
+const DarkwebTab = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.DarkwebTab })))
+const LastThreatsTab = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.LastThreatsTab })))
+const MalwareView = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.MalwareView })))
+const ServiceDeskView = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.ServiceDeskView })))
+const SettingsView = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.SettingsView })))
+const SuspiciousIpView = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.SuspiciousIpView })))
+const ThreatGraphView = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.ThreatGraphView })))
+const ThreatTemplatesSubTab = lazy(() => import("@/components/ThreatIntelViews").then((m) => ({ default: m.ThreatTemplatesSubTab })))
 import { THREAT_COLUMNS } from "@/data/threatLandscape"
 
 interface NavItem {
@@ -351,11 +348,7 @@ export function App() {
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-[#030919] text-[#F2F5FA] select-none">
       {/* Top Global Header Bar */}
-      <TopBarControls
-        activeOrg={activeOrg}
-        onOrgChange={setActiveOrg}
-        onNavigate={setActiveNav}
-      />
+      <TopBarControls onNavigate={setActiveNav} />
 
       {/* Main Workspace Area */}
       <div className="flex min-h-0 flex-1">
@@ -445,6 +438,16 @@ export function App() {
               </div>
             ))}
           </nav>
+
+          {/* Bottom Sidebar Profile Menu (adapts to expanded / collapsed state) */}
+          <div className="shrink-0 border-t border-white/[0.05] p-2">
+            <SidebarProfileMenu
+              activeOrg={activeOrg}
+              onOrgChange={setActiveOrg}
+              onNavigate={setActiveNav}
+              expanded={sidebarExpanded}
+            />
+          </div>
         </aside>
 
         {/* Main Content Canvas (Dashboard & Topology pinned; all other pages & inner pages scrollable) */}
@@ -457,7 +460,15 @@ export function App() {
             activeNav === "topology" ? "p-3.5" : "px-3.5 pt-3.5 pb-3 sm:px-[24px] sm:pt-[16px] sm:pb-[12px]"
           }`}
         >
-          {renderMainContent()}
+          <Suspense
+            fallback={
+              <div className="flex flex-1 items-center justify-center p-8 text-[12.5px] text-muted-foreground">
+                Loading view...
+              </div>
+            }
+          >
+            {renderMainContent()}
+          </Suspense>
         </main>
       </div>
     </div>

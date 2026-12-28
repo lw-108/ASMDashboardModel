@@ -95,33 +95,15 @@ export function ThemeProvider({
   const [theme, setThemeState] = React.useState<Theme>(defaultTheme)
   const [colorTheme, setColorThemeState] = React.useState<ColorTheme>(defaultColorTheme)
 
-  const setTheme = React.useCallback(
-    (nextTheme: Theme) => {
-      localStorage.setItem(storageKey, nextTheme)
-      setThemeState(nextTheme)
-    },
-    [storageKey]
-  )
-
-  const setColorTheme = React.useCallback(
-    (nextColorTheme: ColorTheme) => {
-      localStorage.setItem(colorStorageKey, nextColorTheme)
-      setColorThemeState(nextColorTheme)
-    },
-    [colorStorageKey]
-  )
-
-  const resolvedTheme: ResolvedTheme =
-    theme === "system" ? getSystemTheme() : theme
-
-  const applyTheme = React.useCallback(
-    (nextTheme: Theme, nextColorTheme: ColorTheme) => {
+  const applyThemeDom = React.useCallback(
+    (nextTheme: Theme, nextColorTheme: ColorTheme, skipTransitionReset = false) => {
       const root = document.documentElement
       const nextResolved =
         nextTheme === "system" ? getSystemTheme() : nextTheme
-      const restoreTransitions = disableTransitionOnChange
-        ? disableTransitionsTemporarily()
-        : null
+      const restoreTransitions =
+        disableTransitionOnChange && !skipTransitionReset
+          ? disableTransitionsTemporarily()
+          : null
 
       root.classList.remove("light", "dark")
       root.classList.add(nextResolved)
@@ -144,8 +126,51 @@ export function ThemeProvider({
     [disableTransitionOnChange]
   )
 
+  const runViewTransition = React.useCallback(
+    (nextTheme: Theme, nextColorTheme: ColorTheme) => {
+      const update = () => {
+        applyThemeDom(nextTheme, nextColorTheme, true)
+        setThemeState(nextTheme)
+        setColorThemeState(nextColorTheme)
+      }
+
+      const startVT = (
+        document as Document & {
+          startViewTransition?: (cb: () => void) => unknown
+        }
+      ).startViewTransition
+
+      if (typeof startVT !== "function") {
+        update()
+        return
+      }
+
+      startVT.call(document, update)
+    },
+    [applyThemeDom]
+  )
+
+  const setTheme = React.useCallback(
+    (nextTheme: Theme) => {
+      localStorage.setItem(storageKey, nextTheme)
+      runViewTransition(nextTheme, colorTheme)
+    },
+    [storageKey, colorTheme, runViewTransition]
+  )
+
+  const setColorTheme = React.useCallback(
+    (nextColorTheme: ColorTheme) => {
+      localStorage.setItem(colorStorageKey, nextColorTheme)
+      runViewTransition(theme, nextColorTheme)
+    },
+    [colorStorageKey, theme, runViewTransition]
+  )
+
+  const resolvedTheme: ResolvedTheme =
+    theme === "system" ? getSystemTheme() : theme
+
   React.useEffect(() => {
-    applyTheme(theme, colorTheme)
+    applyThemeDom(theme, colorTheme)
 
     if (theme !== "system") {
       return undefined
@@ -153,7 +178,7 @@ export function ThemeProvider({
 
     const mediaQuery = window.matchMedia(COLOR_SCHEME_QUERY)
     const handleChange = () => {
-      applyTheme("system", colorTheme)
+      applyThemeDom("system", colorTheme)
     }
 
     mediaQuery.addEventListener("change", handleChange)
@@ -161,7 +186,7 @@ export function ThemeProvider({
     return () => {
       mediaQuery.removeEventListener("change", handleChange)
     }
-  }, [theme, colorTheme, applyTheme])
+  }, [theme, colorTheme, applyThemeDom])
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -180,19 +205,17 @@ export function ThemeProvider({
       const key = event.key.toLowerCase()
 
       if (key === "d") {
-        setThemeState((currentTheme) => {
-          const nextTheme =
-            currentTheme === "dark"
-              ? "light"
-              : currentTheme === "light"
-                ? "dark"
-                : getSystemTheme() === "dark"
-                  ? "light"
-                  : "dark"
+        const nextTheme: Theme =
+          theme === "dark"
+            ? "light"
+            : theme === "light"
+              ? "dark"
+              : getSystemTheme() === "dark"
+                ? "light"
+                : "dark"
 
-          localStorage.setItem(storageKey, nextTheme)
-          return nextTheme
-        })
+        localStorage.setItem(storageKey, nextTheme)
+        runViewTransition(nextTheme, colorTheme)
         return
       }
 
@@ -216,7 +239,7 @@ export function ThemeProvider({
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [storageKey, setColorTheme])
+  }, [storageKey, theme, colorTheme, setColorTheme, runViewTransition])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
