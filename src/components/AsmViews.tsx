@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   Calendar,
   Download,
@@ -638,11 +638,60 @@ const ENGINE_ICON_MAP = {
   "key-round": KeyRound,
 } as const
 
+const CARD_THEME_TOKENS = {
+  s: {
+    card: "bg-[#212735] border-white/[0.06] hover:border-white/[0.14]",
+    chip: "bg-white/[0.03] border-white/[0.08]",
+    footer: "border-white/[0.06]",
+    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
+    modal: "bg-[#212735] border-white/[0.08]",
+  },
+  g: {
+    card: "bg-[#1C2230] border-white/[0.06] hover:border-white/[0.14]",
+    chip: "bg-white/[0.03] border-white/[0.08]",
+    footer: "border-white/[0.06]",
+    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
+    modal: "bg-[#1C2230] border-white/[0.08]",
+  },
+  m: {
+    card: "bg-[#161C2A] border-white/[0.06] hover:border-white/[0.14]",
+    chip: "bg-white/[0.03] border-white/[0.08]",
+    footer: "border-white/[0.06]",
+    runBtn: "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]",
+    modal: "bg-[#161C2A] border-white/[0.08]",
+  },
+} as const
+
 export function AsmEnginesView() {
   const [selectedEngineId, setSelectedEngineId] = useState<string | null>("ENG-STANDARD")
   const [inspectedEngineId, setInspectedEngineId] = useState<string | null>(null)
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null)
+  const [themeMode, setThemeMode] = useState<"s" | "g" | "m">("s")
+  const isWorkerConnected = false
   const inspectedEngine = ASM_ENGINES.find((e) => e.id === inspectedEngineId) ?? null
+  const theme = CARD_THEME_TOKENS[themeMode]
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return
+      const target = ev.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      const key = ev.key.toLowerCase()
+      if (key === "s" || key === "g" || key === "m") {
+        setThemeMode(key)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   const handleRunEngine = (engineName: string) => {
     setQueuedMessage(`Queued run for ${engineName}`)
@@ -654,34 +703,59 @@ export function AsmEnginesView() {
   }
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4">
+    <div
+      data-card-theme={themeMode}
+      className="relative flex h-full min-h-0 flex-col gap-4"
+    >
       {/* Header & Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-medium tracking-[-0.015em] text-foreground">
-            Discovery &amp; Scanning Engines
-          </h1>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">
+          <h2 className="text-xl font-semibold text-white">
+            Discovery & Scanning Engines
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
             The kinds of scan. Run one over the whole scope or only the targets you pick.
           </p>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2">
+          <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-amber-400">
+            ! No Worker connected
+          </span>
+          <div className="text-[11px] leading-tight text-amber-200/80">
+            <div className="flex items-center gap-1">
+              <span>No Gateway-capable Runner is connected for this project.</span>
+              <span
+                title="Connect a Runner running the current Worker"
+                className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-200/40 text-[9px]"
+              >
+                ?
+              </span>
+            </div>
+            <div>Connect a Runner running the current Worker.</div>
+          </div>
+          {isWorkerConnected && (
+            <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] whitespace-nowrap text-slate-300">
+              {ASM_ENGINES.length}/{ASM_ENGINES.length} Operational
+            </span>
+          )}
         </div>
       </div>
 
       {queuedMessage && (
-        <div className="flex items-center justify-between rounded-md border border-primary/40 bg-transparent px-3 py-2 text-[12px] text-foreground">
+        <div className="flex items-center justify-between rounded-[6px] border border-[#1C3554] bg-[#132238] px-3 py-2 text-[12px] text-[#60A5FA]">
           <span>{queuedMessage}</span>
           <button
             type="button"
-            aria-label="Dismiss notification"
             onClick={() => setQueuedMessage(null)}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-[#838C9E] hover:text-[#EEF1F7]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {ASM_ENGINES.map((e) => {
             const Icon = ENGINE_ICON_MAP[e.icon]
@@ -698,22 +772,22 @@ export function AsmEnginesView() {
                     setSelectedEngineId(e.id)
                   }
                 }}
-                className={`flex h-full cursor-pointer flex-col rounded-lg border bg-card p-4 shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+                className={`flex h-full cursor-pointer flex-col rounded-xl border p-4 transition-colors outline-none focus-visible:border-[#3B82F6] ${
                   isSelected
-                    ? "border-primary ring-1 ring-primary/30"
-                    : "border-border hover:border-primary/60"
+                    ? `${theme.card.split(" ")[0]} border-[#3B82F6] ring-1 ring-[#3B82F6]/30`
+                    : theme.card
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-foreground">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#3B82F6]/20 bg-[#3B82F6]/10 text-[#3B82F6]">
                       <Icon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-foreground">
+                      <h3 className="text-sm font-semibold text-white">
                         {e.name}
                       </h3>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-[11px] text-slate-400">
                         {e.stepsCount} steps · {e.toolsCount} tool(s)
                       </div>
                     </div>
@@ -721,15 +795,15 @@ export function AsmEnginesView() {
                   <span
                     className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
                       e.mode === "Passive"
-                        ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
-                        : "border-blue-500/40 bg-blue-500/12 text-blue-700 dark:text-blue-400"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        : "border-blue-500/30 bg-blue-500/10 text-blue-400"
                     }`}
                   >
                     {e.mode}
                   </span>
                 </div>
 
-                <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-slate-400">
                   {e.description}
                 </p>
 
@@ -737,7 +811,7 @@ export function AsmEnginesView() {
                   {e.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[11px] whitespace-nowrap text-foreground/85"
+                      className={`rounded-md border px-2 py-0.5 text-[11px] whitespace-nowrap text-slate-300 ${theme.chip}`}
                     >
                       {tag}
                     </span>
