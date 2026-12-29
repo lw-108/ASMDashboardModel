@@ -8,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip.tsx"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider defaultTheme="dark">
+    <ThemeProvider defaultTheme="dark" defaultColorTheme="mono">
       <TooltipProvider>
         <App />
       </TooltipProvider>

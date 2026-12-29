@@ -126,8 +126,16 @@ function WorkflowStepCard({
   )
 }
 
-export function JobRegistryView() {
-  const [selectedJob, setSelectedJob] = useState<AsmJobRecord | null>(null)
+export function JobRegistryView({
+  initialJob = null,
+  backLabel = "Job Registry",
+  onBack,
+}: {
+  initialJob?: AsmJobRecord | null
+  backLabel?: string
+  onBack?: () => void
+} = {}) {
+  const [selectedJob, setSelectedJob] = useState<AsmJobRecord | null>(initialJob)
   const [selectedStepId, setSelectedStepId] = useState<string>("all")
   const [hoveredStepIdx, setHoveredStepIdx] = useState<number | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>("all")
@@ -234,11 +242,12 @@ export function JobRegistryView() {
               setHoveredStepIdx(null)
               setStatusFilter("all")
               setSearch("")
+              onBack?.()
             }}
             className="inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-primary transition-opacity hover:opacity-80"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Job Registry
+            {backLabel}
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">

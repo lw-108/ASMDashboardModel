@@ -3,6 +3,7 @@ import { Download, Search } from "lucide-react"
 import { DISCOVERED_URLS, type DiscoveredUrlRow, type UrlSourceType } from "@/data/asmData"
 import { DataTable, type DataTableColumn } from "@/components/DataTable"
 import { UnifiedCascadeFilter, type ActiveFilterMap, type FilterNode } from "@/components/UnifiedCascadeFilter"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 const URL_TABS: Array<{ id: "All" | UrlSourceType; label: string }> = [
   { id: "All", label: "All" },
@@ -186,15 +187,23 @@ export function UrlsPanel() {
       key: "webAddress",
       header: "Web Address",
       render: (u) => (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="max-w-[310px] truncate font-mono text-[12px] text-[#DCE2EE]">
-            {u.webAddress}
-          </span>
-          {u.riskFlag && (
-            <span className="rounded-[3px] border border-[#4D2C36] bg-[#2D1D26] px-1.5 py-[0.5px] text-[10px] font-medium text-[#D16B74]">
-              {u.riskFlag}
-            </span>
-          )}
+        <div className="flex items-center">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span className="max-w-[340px] cursor-default truncate font-mono text-[12px] text-[#DCE2EE] underline-offset-2 hover:underline">
+                  {u.webAddress}
+                </span>
+              }
+            />
+            <TooltipContent
+              side="top"
+              align="center"
+              className="max-w-[520px] break-all font-mono text-[11.5px]"
+            >
+              {u.webAddress}
+            </TooltipContent>
+          </Tooltip>
         </div>
       ),
     },
@@ -212,15 +221,14 @@ export function UrlsPanel() {
       header: "Status Code",
       render: (u) => (
         <span
-          className={`inline-flex items-center rounded-full border px-2 py-[1px] text-[11px] font-semibold tabular-nums ${
-            u.statusCode >= 500
+          className={`inline-flex items-center rounded-full border px-2 py-[1px] text-[11px] font-semibold tabular-nums ${u.statusCode >= 500
               ? "border-[#4D2C36] bg-[#2D1D26] text-[#D16B74]"
               : u.statusCode >= 400
                 ? "border-[#543A28] bg-[#2E2219] text-[#E0975C]"
                 : u.statusCode >= 300
                   ? "border-[#2D3D6B] bg-[#182342] text-[#7D9BFF]"
                   : "border-[#1C473C] bg-[#132B25] text-[#4CD4A9]"
-          }`}
+            }`}
         >
           {u.statusCode}
         </span>
@@ -229,8 +237,31 @@ export function UrlsPanel() {
     {
       key: "parameters",
       header: "Parameters",
-      cellClassName: "font-mono text-[11.5px] text-[#98A0B2]",
-      render: (u) => u.parameters,
+      headerClassName: "w-[120px] max-w-[120px]",
+      cellClassName: "w-[120px] max-w-[120px] font-mono text-[11.5px] text-[#98A0B2]",
+      render: (u) =>
+        u.parameters === "—" ? (
+          <span>—</span>
+        ) : (
+          <div className="flex items-center justify-center">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span className="max-w-[105px] cursor-default truncate font-mono text-[11.5px] text-[#98A0B2] underline-offset-2 hover:underline">
+                    {u.parameters}
+                  </span>
+                }
+              />
+              <TooltipContent
+                side="top"
+                align="center"
+                className="max-w-[420px] break-all font-mono text-[11.5px]"
+              >
+                {u.parameters}
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        ),
     },
     {
       key: "firstSeen",
@@ -259,11 +290,10 @@ export function UrlsPanel() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`relative flex items-center gap-2 pb-[9px] text-[13.5px] transition-colors ${
-                  active
+                className={`relative flex items-center gap-2 pb-[9px] text-[13.5px] transition-colors ${active
                     ? "font-medium text-[#F4F6FA]"
                     : "font-normal text-[#9099AC] hover:text-[#D1D7E4]"
-                }`}
+                  }`}
               >
                 <span>{t.label}</span>
                 <span className="rounded-full bg-[#1C2230] px-2 py-[0.5px] text-[11px] tabular-nums text-[#85A5C8]">
@@ -323,14 +353,16 @@ export function UrlsPanel() {
       </div>
 
       {/* Global Flex-Fill DataTable */}
-      <DataTable
-        key={`${activeTab}-${search}-${statusFilter}-${paramFilter}-${riskOnly}-${sortBy}`}
-        data={filtered}
-        columns={columns}
-        getRowKey={(u) => u.id}
-        defaultPerPage={25}
-        perPageOptions={[10, 25, 50]}
-      />
+      <TooltipProvider delay={150}>
+        <DataTable
+          key={`${activeTab}-${search}-${statusFilter}-${paramFilter}-${riskOnly}-${sortBy}`}
+          data={filtered}
+          columns={columns}
+          getRowKey={(u) => u.id}
+          defaultPerPage={25}
+          perPageOptions={[10, 25, 50]}
+        />
+      </TooltipProvider>
     </div>
   )
 }

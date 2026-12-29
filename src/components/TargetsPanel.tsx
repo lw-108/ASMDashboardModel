@@ -309,7 +309,7 @@ export function TargetsPanel() {
       header: "Actions",
       headerClassName: "text-right",
       render: (row) => (
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-center gap-1.5">
           <button
             type="button"
             title={row.status === "In scope" ? "Run discovery scan" : "Approve into scope"}

@@ -1,6 +1,53 @@
 import { cn } from "@/lib/utils"
 import React, { useEffect, useState } from "react"
-import { codeToHtml } from "shiki"
+import { createHighlighterCore, type HighlighterCore } from "shiki/core"
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
+
+const SUPPORTED_LANGS = {
+  bash: () => import("shiki/langs/bash.mjs"),
+  sh: () => import("shiki/langs/bash.mjs"),
+  shell: () => import("shiki/langs/bash.mjs"),
+  shellscript: () => import("shiki/langs/bash.mjs"),
+  json: () => import("shiki/langs/json.mjs"),
+  yaml: () => import("shiki/langs/yaml.mjs"),
+  yml: () => import("shiki/langs/yaml.mjs"),
+  ts: () => import("shiki/langs/typescript.mjs"),
+  typescript: () => import("shiki/langs/typescript.mjs"),
+  tsx: () => import("shiki/langs/tsx.mjs"),
+  js: () => import("shiki/langs/javascript.mjs"),
+  javascript: () => import("shiki/langs/javascript.mjs"),
+  jsx: () => import("shiki/langs/jsx.mjs"),
+  html: () => import("shiki/langs/html.mjs"),
+  css: () => import("shiki/langs/css.mjs"),
+  sql: () => import("shiki/langs/sql.mjs"),
+  py: () => import("shiki/langs/python.mjs"),
+  python: () => import("shiki/langs/python.mjs"),
+  xml: () => import("shiki/langs/xml.mjs"),
+  md: () => import("shiki/langs/markdown.mjs"),
+  markdown: () => import("shiki/langs/markdown.mjs"),
+} as const
+
+type SupportedLang = keyof typeof SUPPORTED_LANGS
+
+const SUPPORTED_THEMES = {
+  "github-light": () => import("shiki/themes/github-light.mjs"),
+  "github-dark": () => import("shiki/themes/github-dark.mjs"),
+} as const
+
+type SupportedTheme = keyof typeof SUPPORTED_THEMES
+
+let highlighterPromise: Promise<HighlighterCore> | null = null
+
+function getHighlighter() {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighterCore({
+      themes: [SUPPORTED_THEMES["github-light"], SUPPORTED_THEMES["github-dark"]],
+      langs: [],
+      engine: createJavaScriptRegexEngine(),
+    })
+  }
+  return highlighterPromise
+}
 
 export type CodeBlockProps = {
   children?: React.ReactNode
@@ -39,16 +86,48 @@ function CodeBlockCode({
   const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null)
 
   useEffect(() => {
+    let cancelled = false
+
     async function highlight() {
       if (!code) {
-        setHighlightedHtml("<pre><code></code></pre>")
+        if (!cancelled) setHighlightedHtml("<pre><code></code></pre>")
         return
       }
 
-      const html = await codeToHtml(code, { lang: language, theme })
-      setHighlightedHtml(html)
+      const normalizedLang = language.toLowerCase()
+      const langLoader =
+        normalizedLang in SUPPORTED_LANGS
+          ? SUPPORTED_LANGS[normalizedLang as SupportedLang]
+          : null
+
+      if (!langLoader) {
+        if (!cancelled) setHighlightedHtml(null)
+        return
+      }
+
+      const safeTheme: SupportedTheme =
+        theme in SUPPORTED_THEMES ? (theme as SupportedTheme) : "github-light"
+
+      try {
+        const highlighter = await getHighlighter()
+        const loadedLangs = highlighter.getLoadedLanguages()
+        if (!loadedLangs.includes(normalizedLang)) {
+          await highlighter.loadLanguage(langLoader)
+        }
+        const html = highlighter.codeToHtml(code, {
+          lang: normalizedLang,
+          theme: safeTheme,
+        })
+        if (!cancelled) setHighlightedHtml(html)
+      } catch {
+        if (!cancelled) setHighlightedHtml(null)
+      }
     }
+
     highlight()
+    return () => {
+      cancelled = true
+    }
   }, [code, language, theme])
 
   const classNames = cn(
@@ -56,7 +135,6 @@ function CodeBlockCode({
     className
   )
 
-  // SSR fallback: render plain code if not hydrated yet
   return highlightedHtml ? (
     <div
       className={classNames}

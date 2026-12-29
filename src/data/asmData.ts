@@ -1843,7 +1843,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Active",
     stepsCount: 18,
     toolsCount: 21,
-    readyCount: 18,
+    readyCount: 13,
     description:
       "Finds names and hosts, probes ports, services and web applications of authorized targets, and checks them for known problems.",
     tags: ["Discovery 1", "DNS 6", "Network 4", "Web 5", "Checks 2"],
@@ -1855,7 +1855,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Active",
     stepsCount: 28,
     toolsCount: 31,
-    readyCount: 28,
+    readyCount: 19,
     description:
       "Everything in the passive and standard engines, plus a subdomain dictionary, name variations, certificate sweeps of your ranges and IIS checks.",
     tags: ["Discovery 9", "DNS 6", "Network 5", "Web 6", "Checks 2"],
@@ -1879,7 +1879,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Passive",
     stepsCount: 1,
     toolsCount: 1,
-    readyCount: 1,
+    readyCount: 0,
     description:
       "Finds registered names that resemble your domains, by asking public DNS. Nothing is sent to your hosts or to the names found.",
     tags: ["Exposure 1"],
@@ -1891,7 +1891,7 @@ export const ASM_ENGINES: AsmEngine[] = [
     mode: "Passive",
     stepsCount: 4,
     toolsCount: 5,
-    readyCount: 4,
+    readyCount: 1,
     description:
       "What others can read about you: secrets in your public code, mentions of your domains in the code of others, public API collections and breach lists. No secret is tried.",
     tags: ["Exposure 4"],
@@ -2612,6 +2612,16 @@ export interface DiscoveredUrlRow {
 }
 
 export const DISCOVERED_URLS: DiscoveredUrlRow[] = [
+  {
+    id: "U-00",
+    webAddress:
+      "https://sso.acme-fin.com/oauth2/v2.1/authorize/callback/federation/enterprise/tenant/eu-west-1/production/session?client_id=acme-global-secops-dashboard-portal-prod-0192837465&redirect_uri=https%3A%2F%2Fciso.acme-fin.com%2Fportal-editor%2Fsnapshots%2Frestore%3Fview%3Ddetailed%26compare%3Dprevious&scope=openid+profile+email+offline_access+asm.read+findings.write&state=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9&response_type=code&prompt=consent",
+    foundIn: "Crawled",
+    statusCode: 302,
+    parameters: "client_id, redirect_uri, scope, state, response_type, prompt",
+    firstSeen: "Dec 15, 2026 04:22 AM",
+    lastSeen: "Dec 15, 2026 04:22 AM",
+  },
   { id: "U-01", webAddress: "https://ciso.acme-fin.com/_app/immutable/nodes/129.js", foundIn: "Crawled", statusCode: 200, parameters: "—", firstSeen: "Dec 11, 2026 04:21 AM", lastSeen: "Dec 15, 2026 04:21 AM" },
   { id: "U-02", webAddress: "https://ciso.acme-fin.com/_app/immutable/assets/122.css", foundIn: "Crawled", statusCode: 200, parameters: "—", firstSeen: "Dec 11, 2026 04:21 AM", lastSeen: "Dec 15, 2026 04:21 AM" },
   { id: "U-03", webAddress: "https://grc.acme-fin.com/delete-user/callback", foundIn: "Crawled", statusCode: 200, parameters: "user_id, redirect", firstSeen: "Dec 11, 2026 04:21 AM", lastSeen: "Dec 15, 2026 04:21 AM", riskFlag: "Sensitive Action" },
@@ -2653,42 +2663,94 @@ export interface TopologyLayerNode {
 }
 
 export const TOPOLOGY_GRAPH_NODES: TopologyLayerNode[] = [
-  // Layer 1: Root Domains (x=40)
-  { id: "dom-acme", layer: "DOMAIN", label: "acme-fin.com", meta: "Records: 4 · MX · TXT · NS · A", domain: "acme-fin.com", x: 40, y: 360, badges: ["MX", "TXT", "NS", "A"], risk: "Clean" },
-  { id: "dom-pay", layer: "DOMAIN", label: "paybridge-eu.io", meta: "Records: 3 · M&A Subsidiary", domain: "paybridge-eu.io", x: 40, y: 940, badges: ["A", "TXT", "NS"], risk: "High" },
+  // Layer 1: Root Domains (5 target domains)
+  { id: "dom-acme", layer: "DOMAIN", label: "acme-fin.com", meta: "Records: 8 · MX · TXT · NS · A", domain: "acme-fin.com", x: 40, y: 360, badges: ["MX", "TXT", "NS", "A"], risk: "Clean" },
+  { id: "dom-pay", layer: "DOMAIN", label: "paybridge-eu.io", meta: "Records: 6 · M&A Subsidiary", domain: "paybridge-eu.io", x: 40, y: 940, badges: ["A", "TXT", "NS"], risk: "High" },
+  { id: "dom-vault", layer: "DOMAIN", label: "cloudvault.acmetech.io", meta: "Records: 5 · Object Storage & Backup", domain: "cloudvault.acmetech.io", x: 40, y: 1220, badges: ["A", "CNAME", "NS"], risk: "Critical" },
+  { id: "dom-iam", layer: "DOMAIN", label: "identity-hub.acme.net", meta: "Records: 4 · SSO & Federation", domain: "identity-hub.acme.net", x: 40, y: 1500, badges: ["A", "TXT", "MX"], risk: "Medium" },
+  { id: "dom-data", layer: "DOMAIN", label: "analytics-edge.net", meta: "Records: 6 · Telemetry & BI", domain: "analytics-edge.net", x: 40, y: 1780, badges: ["A", "CNAME", "TXT"], risk: "High" },
 
-  // Layer 2: Subdomains (x=340, spaced 108px vertically so 0 overlap)
+  // Layer 2: Subdomains & Hosts (acme-fin.com)
   { id: "sub-dev", layer: "SUBDOMAIN", label: "dev.acme-fin.com", meta: "No DNS records resolved", domain: "acme-fin.com", x: 340, y: 60, badges: ["DNS"], risk: "Clean" },
-  { id: "sub-erp", layer: "SUBDOMAIN", label: "erp.acme-fin.com", meta: "Records: 2", domain: "acme-fin.com", x: 340, y: 168, badges: ["A"], risk: "Clean" },
-  { id: "sub-grc", layer: "SUBDOMAIN", label: "grc.acme-fin.com", meta: "Records: 2", domain: "acme-fin.com", x: 340, y: 276, badges: ["A"], risk: "Medium" },
-  { id: "sub-ciso", layer: "SUBDOMAIN", label: "ciso.acme-fin.com", meta: "Records: 2", domain: "acme-fin.com", x: 340, y: 384, badges: ["A"], risk: "Clean" },
+  { id: "sub-erp", layer: "SUBDOMAIN", label: "erp.acme-fin.com", meta: "Records: 2 · SAP Gateway", domain: "acme-fin.com", x: 340, y: 168, badges: ["A"], risk: "Clean" },
+  { id: "sub-grc", layer: "SUBDOMAIN", label: "grc.acme-fin.com", meta: "Records: 2 · Compliance", domain: "acme-fin.com", x: 340, y: 276, badges: ["A"], risk: "Medium" },
+  { id: "sub-ciso", layer: "SUBDOMAIN", label: "ciso.acme-fin.com", meta: "Records: 2 · Executive Portal", domain: "acme-fin.com", x: 340, y: 384, badges: ["A"], risk: "Clean" },
   { id: "sub-vpn", layer: "SUBDOMAIN", label: "vpn.eu.acme-fin.com", meta: "PAN-OS Gateway · 198.51.100.14", domain: "acme-fin.com", x: 340, y: 492, badges: ["A"], risk: "Critical" },
   { id: "sub-app1", layer: "SUBDOMAIN", label: "app1.acme-fin.com", meta: "Records: 3 · OpenResty", domain: "acme-fin.com", x: 340, y: 600, badges: ["A"], risk: "Clean" },
   { id: "sub-api", layer: "SUBDOMAIN", label: "api-v1.acme-fin.com", meta: "Kong Gateway · 34.231.19.77", domain: "acme-fin.com", x: 340, y: 708, badges: ["A"], risk: "High" },
   { id: "sub-jen", layer: "SUBDOMAIN", label: "jenkins-legacy.acme-fin.com", meta: "Shadow IT · 20.112.44.108", domain: "acme-fin.com", x: 340, y: 816, badges: ["A", "Shadow"], risk: "Critical" },
+  { id: "sub-docs", layer: "SUBDOMAIN", label: "docs.acme-fin.com", meta: "Docusaurus · Fastly Edge", domain: "acme-fin.com", x: 340, y: 924, badges: ["CNAME"], risk: "Clean" },
+  { id: "sub-cdn", layer: "SUBDOMAIN", label: "static.acme-fin.com", meta: "Cloudflare Bot Management", domain: "acme-fin.com", x: 340, y: 1032, badges: ["CNAME"], risk: "Clean" },
+  { id: "sub-git", layer: "SUBDOMAIN", label: "gitlab.acme-fin.com", meta: "Self-hosted SCM · Outdated", domain: "acme-fin.com", x: 340, y: 1140, badges: ["A"], risk: "High" },
+  { id: "ns-31", layer: "NAME SERVER", label: "ns31.domaincontrol.com", meta: "Authoritative DNS", domain: "acme-fin.com", x: 940, y: 870, badges: ["NS"], risk: "Clean" },
+  { id: "ns-32", layer: "NAME SERVER", label: "ns32.domaincontrol.com", meta: "Secondary DNS", domain: "acme-fin.com", x: 940, y: 920, badges: ["NS"], risk: "Clean" },
+  { id: "mx-01", layer: "MAIL SERVER", label: "mx01.acme-fin.com", meta: "Ports: 25, 465, 587", domain: "acme-fin.com", x: 940, y: 996, badges: ["MX", "587"], risk: "Clean" },
+
+  // Layer 2: Subdomains & Hosts (paybridge-eu.io)
   { id: "sub-devpay", layer: "SUBDOMAIN", label: "dev-portal.paybridge-eu.io", meta: "Exposed .env / .git", domain: "paybridge-eu.io", x: 340, y: 924, badges: ["A", "Shadow"], risk: "High" },
   { id: "sub-dbpay", layer: "SUBDOMAIN", label: "staging-db-02.paybridge-eu.io", meta: "PostgreSQL 5432 Open", domain: "paybridge-eu.io", x: 340, y: 1032, badges: ["A", "Shadow"], risk: "Critical" },
+  { id: "sub-payapi", layer: "SUBDOMAIN", label: "checkout.paybridge-eu.io", meta: "Stripe Payments API", domain: "paybridge-eu.io", x: 340, y: 1100, badges: ["A"], risk: "Medium" },
+  { id: "sub-payadm", layer: "SUBDOMAIN", label: "admin.paybridge-eu.io", meta: "Basic Auth Exposed", domain: "paybridge-eu.io", x: 340, y: 1160, badges: ["A"], risk: "High" },
+  { id: "mx-pay", layer: "MAIL SERVER", label: "mail.paybridge-eu.io", meta: "SMTP Relay · Ports 25, 587", domain: "paybridge-eu.io", x: 340, y: 1210, badges: ["MX"], risk: "Clean" },
 
-  // Layer 3: Web Applications (x=640, spaced 116px vertically)
+  // Layer 2: Subdomains & Hosts (cloudvault.acmetech.io)
+  { id: "sub-s3pub", layer: "SUBDOMAIN", label: "buckets.cloudvault.acmetech.io", meta: "Public ListACL Enabled", domain: "cloudvault.acmetech.io", x: 340, y: 1260, badges: ["CNAME", "S3"], risk: "Critical" },
+  { id: "sub-bak", layer: "SUBDOMAIN", label: "backup-01.cloudvault.acmetech.io", meta: "Archive Node · SSH 22", domain: "cloudvault.acmetech.io", x: 340, y: 1320, badges: ["A"], risk: "High" },
+  { id: "sub-minio", layer: "SUBDOMAIN", label: "minio.cloudvault.acmetech.io", meta: "Console Port 9001", domain: "cloudvault.acmetech.io", x: 340, y: 1380, badges: ["A"], risk: "Medium" },
+  { id: "sub-redisv", layer: "SUBDOMAIN", label: "cache.cloudvault.acmetech.io", meta: "Redis 6379 Unauth", domain: "cloudvault.acmetech.io", x: 340, y: 1440, badges: ["A"], risk: "Critical" },
+
+  // Layer 2: Subdomains & Hosts (identity-hub.acme.net)
+  { id: "sub-sso", layer: "SUBDOMAIN", label: "sso.identity-hub.acme.net", meta: "Okta / SAML 2.0", domain: "identity-hub.acme.net", x: 340, y: 1500, badges: ["A"], risk: "Clean" },
+  { id: "sub-kc", layer: "SUBDOMAIN", label: "keycloak.identity-hub.acme.net", meta: "Admin Realm Exposed", domain: "identity-hub.acme.net", x: 340, y: 1560, badges: ["A"], risk: "High" },
+  { id: "sub-ldap", layer: "SUBDOMAIN", label: "ldap-gw.identity-hub.acme.net", meta: "LDAPS Proxy", domain: "identity-hub.acme.net", x: 340, y: 1620, badges: ["A"], risk: "Medium" },
+  { id: "ns-iam", layer: "NAME SERVER", label: "ns1.identity-hub.acme.net", meta: "Internal Split DNS", domain: "identity-hub.acme.net", x: 340, y: 1680, badges: ["NS"], risk: "Clean" },
+
+  // Layer 2: Subdomains & Hosts (analytics-edge.net)
+  { id: "sub-graf", layer: "SUBDOMAIN", label: "grafana.analytics-edge.net", meta: "Metrics Dashboard", domain: "analytics-edge.net", x: 340, y: 1740, badges: ["A"], risk: "Medium" },
+  { id: "sub-prom", layer: "SUBDOMAIN", label: "prom.analytics-edge.net", meta: "Prometheus 9090 Open", domain: "analytics-edge.net", x: 340, y: 1800, badges: ["A"], risk: "High" },
+  { id: "sub-es", layer: "SUBDOMAIN", label: "elastic.analytics-edge.net", meta: "Elasticsearch 9200 Exposed", domain: "analytics-edge.net", x: 340, y: 1860, badges: ["A", "Shadow"], risk: "Critical" },
+  { id: "sub-mongo", layer: "SUBDOMAIN", label: "events-db.analytics-edge.net", meta: "MongoDB 27017 Open", domain: "analytics-edge.net", x: 340, y: 1920, badges: ["A"], risk: "Critical" },
+  { id: "sub-bi", layer: "SUBDOMAIN", label: "bi.analytics-edge.net", meta: "Executive BI Portal", domain: "analytics-edge.net", x: 340, y: 1980, badges: ["A"], risk: "Clean" },
+
+  // Layer 3: Web Applications
   { id: "web-grc", layer: "WEB APPLICATION", label: "https://grc.acme-fin.com", meta: "200 · GRC Portal", domain: "acme-fin.com", x: 640, y: 240, badges: ["200"], statusCode: 200, risk: "Medium" },
   { id: "web-ciso", layer: "WEB APPLICATION", label: "https://ciso.acme-fin.com", meta: "200 · CISO Portal", domain: "acme-fin.com", x: 640, y: 356, badges: ["200"], statusCode: 200, risk: "Clean" },
   { id: "web-vpn", layer: "WEB APPLICATION", label: "https://vpn.eu.acme-fin.com", meta: "200 · CVE-2024-3400", domain: "acme-fin.com", x: 640, y: 472, badges: ["200", "CVE-2024-3400"], statusCode: 200, risk: "Critical" },
   { id: "web-app1", layer: "WEB APPLICATION", label: "https://app1.acme-fin.com", meta: "200 · Expiring SSL 56d", domain: "acme-fin.com", x: 640, y: 588, badges: ["200", "SSL 56d"], statusCode: 200, risk: "Clean" },
   { id: "web-api", layer: "WEB APPLICATION", label: "https://api-v1.acme-fin.com", meta: "200 · Swagger UI", domain: "acme-fin.com", x: 640, y: 704, badges: ["200", "Expiring 18d"], statusCode: 200, risk: "High" },
   { id: "web-jen", layer: "WEB APPLICATION", label: "https://jenkins-legacy.acme-fin.com", meta: "200 · Script Console", domain: "acme-fin.com", x: 640, y: 820, badges: ["200", "SSL 9d"], statusCode: 200, risk: "Critical" },
+  { id: "web-git", layer: "WEB APPLICATION", label: "https://gitlab.acme-fin.com", meta: "200 · GitLab 15.x", domain: "acme-fin.com", x: 640, y: 880, badges: ["200"], statusCode: 200, risk: "High" },
+  { id: "web-docs", layer: "WEB APPLICATION", label: "https://docs.acme-fin.com", meta: "200 · Public Docs", domain: "acme-fin.com", x: 640, y: 910, badges: ["200"], statusCode: 200, risk: "Clean" },
   { id: "web-pay", layer: "WEB APPLICATION", label: "https://dev-portal.paybridge-eu.io", meta: "200 · Leaked .env", domain: "paybridge-eu.io", x: 640, y: 936, badges: ["200", "Exposed .env"], statusCode: 200, risk: "High" },
+  { id: "web-payapi", layer: "WEB APPLICATION", label: "https://checkout.paybridge-eu.io", meta: "200 · Payment Edge", domain: "paybridge-eu.io", x: 640, y: 990, badges: ["200"], statusCode: 200, risk: "Medium" },
+  { id: "web-payadm", layer: "WEB APPLICATION", label: "https://admin.paybridge-eu.io", meta: "401 · Admin Panel", domain: "paybridge-eu.io", x: 640, y: 1050, badges: ["401"], statusCode: 401, risk: "High" },
+  { id: "web-s3pub", layer: "WEB APPLICATION", label: "https://buckets.cloudvault.acmetech.io", meta: "200 · XML Listing", domain: "cloudvault.acmetech.io", x: 640, y: 1200, badges: ["200"], statusCode: 200, risk: "Critical" },
+  { id: "web-minio", layer: "WEB APPLICATION", label: "https://minio.cloudvault.acmetech.io", meta: "200 · MinIO Console", domain: "cloudvault.acmetech.io", x: 640, y: 1260, badges: ["200"], statusCode: 200, risk: "Medium" },
+  { id: "web-sso", layer: "WEB APPLICATION", label: "https://sso.identity-hub.acme.net", meta: "200 · Okta Portal", domain: "identity-hub.acme.net", x: 640, y: 1400, badges: ["200"], statusCode: 200, risk: "Clean" },
+  { id: "web-kc", layer: "WEB APPLICATION", label: "https://keycloak.identity-hub.acme.net", meta: "200 · Keycloak 21", domain: "identity-hub.acme.net", x: 640, y: 1460, badges: ["200"], statusCode: 200, risk: "High" },
+  { id: "web-graf", layer: "WEB APPLICATION", label: "https://grafana.analytics-edge.net", meta: "200 · Grafana 10.2", domain: "analytics-edge.net", x: 640, y: 1620, badges: ["200"], statusCode: 200, risk: "Medium" },
+  { id: "web-bi", layer: "WEB APPLICATION", label: "https://bi.analytics-edge.net", meta: "200 · BI Suite", domain: "analytics-edge.net", x: 640, y: 1680, badges: ["200"], statusCode: 200, risk: "Clean" },
 
-  // Layer 4: IPs, Name Servers & Mail Servers (x=940, spaced 126px vertically)
+  // Layer 4: Infrastructure / IP Addresses (15 public/cloud IPs with multi-port services)
   { id: "ip-106", layer: "IP ADDRESS", label: "106.51.153.42", meta: "Ports: 80, 443, 1194, 7547", domain: "acme-fin.com", x: 940, y: 240, badges: ["80", "443", "1194", "7547"], risk: "Clean" },
   { id: "ip-198", layer: "IP ADDRESS", label: "198.51.100.14", meta: "Ports: 443, 4443 · PAN-OS", domain: "acme-fin.com", x: 940, y: 366, badges: ["443", "4443"], risk: "Critical" },
   { id: "ip-34", layer: "IP ADDRESS", label: "34.231.19.77", meta: "Ports: 443, 8443 · AWS us-east-1", domain: "acme-fin.com", x: 940, y: 492, badges: ["443", "8443"], risk: "High" },
   { id: "ip-20", layer: "IP ADDRESS", label: "20.112.44.108", meta: "Ports: 80, 443, 8080 · Azure", domain: "acme-fin.com", x: 940, y: 618, badges: ["80", "443", "8080"], risk: "Critical" },
+  { id: "ip-104", layer: "IP ADDRESS", label: "104.21.48.92", meta: "Ports: 80, 443 · Cloudflare", domain: "acme-fin.com", x: 940, y: 680, badges: ["80", "443"], risk: "Clean" },
+  { id: "ip-172", layer: "IP ADDRESS", label: "172.67.152.14", meta: "Ports: 22, 80, 443 · GitLab", domain: "acme-fin.com", x: 940, y: 720, badges: ["22", "80", "443"], risk: "High" },
   { id: "ip-54", layer: "IP ADDRESS", label: "54.212.88.41", meta: "Ports: 22, 5432 · AWS eu-west-1", domain: "paybridge-eu.io", x: 940, y: 744, badges: ["22", "5432"], risk: "Critical" },
-  { id: "ns-31", layer: "NAME SERVER", label: "ns31.domaincontrol.com", meta: "Authoritative DNS", domain: "acme-fin.com", x: 940, y: 870, badges: ["NS"], risk: "Clean" },
-  { id: "mx-01", layer: "MAIL SERVER", label: "mx01.acme-fin.com", meta: "Ports: 25, 465, 587", domain: "acme-fin.com", x: 940, y: 996, badges: ["MX", "587"], risk: "Clean" },
+  { id: "ip-18", layer: "IP ADDRESS", label: "18.194.202.77", meta: "Ports: 80, 443, 8443 · EU Edge", domain: "paybridge-eu.io", x: 940, y: 800, badges: ["80", "443", "8443"], risk: "Medium" },
+  { id: "ip-52", layer: "IP ADDRESS", label: "52.95.110.23", meta: "Ports: 80, 443 · AWS S3", domain: "cloudvault.acmetech.io", x: 940, y: 900, badges: ["80", "443"], risk: "Critical" },
+  { id: "ip-35", layer: "IP ADDRESS", label: "35.198.44.16", meta: "Ports: 22, 6379, 9001 · GCP", domain: "cloudvault.acmetech.io", x: 940, y: 960, badges: ["22", "6379", "9001"], risk: "Critical" },
+  { id: "ip-13", layer: "IP ADDRESS", label: "13.107.246.40", meta: "Ports: 443, 636 · Azure AD", domain: "identity-hub.acme.net", x: 940, y: 1020, badges: ["443", "636"], risk: "Medium" },
+  { id: "ip-40", layer: "IP ADDRESS", label: "40.114.72.18", meta: "Ports: 443, 8080, 8443 · SSO", domain: "identity-hub.acme.net", x: 940, y: 1080, badges: ["443", "8080", "8443"], risk: "High" },
+  { id: "ip-65", layer: "IP ADDRESS", label: "65.108.92.114", meta: "Ports: 3000, 9090 · Metrics", domain: "analytics-edge.net", x: 940, y: 1140, badges: ["3000", "9090"], risk: "High" },
+  { id: "ip-142", layer: "IP ADDRESS", label: "142.250.183.78", meta: "Ports: 9200, 27017 · Data Lake", domain: "analytics-edge.net", x: 940, y: 1200, badges: ["9200", "27017"], risk: "Critical" },
+  { id: "ip-157", layer: "IP ADDRESS", label: "157.240.22.35", meta: "Ports: 80, 443 · BI Cloud", domain: "analytics-edge.net", x: 940, y: 1260, badges: ["80", "443"], risk: "Clean" },
 ]
 
 export const TOPOLOGY_GRAPH_EDGES: Array<[string, string]> = [
+  // acme-fin.com
   ["dom-acme", "sub-dev"],
   ["dom-acme", "sub-erp"],
   ["dom-acme", "sub-grc"],
@@ -2697,23 +2759,79 @@ export const TOPOLOGY_GRAPH_EDGES: Array<[string, string]> = [
   ["dom-acme", "sub-app1"],
   ["dom-acme", "sub-api"],
   ["dom-acme", "sub-jen"],
+  ["dom-acme", "sub-docs"],
+  ["dom-acme", "sub-cdn"],
+  ["dom-acme", "sub-git"],
   ["dom-acme", "ns-31"],
+  ["dom-acme", "ns-32"],
   ["dom-acme", "mx-01"],
-  ["dom-pay", "sub-devpay"],
-  ["dom-pay", "sub-dbpay"],
   ["sub-grc", "web-grc"],
   ["sub-ciso", "web-ciso"],
   ["sub-vpn", "web-vpn"],
   ["sub-app1", "web-app1"],
   ["sub-api", "web-api"],
   ["sub-jen", "web-jen"],
-  ["sub-devpay", "web-pay"],
+  ["sub-git", "web-git"],
+  ["sub-docs", "web-docs"],
   ["web-grc", "ip-106"],
   ["web-ciso", "ip-106"],
   ["web-app1", "ip-106"],
+  ["sub-erp", "ip-106"],
   ["web-vpn", "ip-198"],
   ["web-api", "ip-34"],
   ["web-jen", "ip-20"],
+  ["web-docs", "ip-104"],
+  ["sub-cdn", "ip-104"],
+  ["web-git", "ip-172"],
+
+  // paybridge-eu.io
+  ["dom-pay", "sub-devpay"],
+  ["dom-pay", "sub-dbpay"],
+  ["dom-pay", "sub-payapi"],
+  ["dom-pay", "sub-payadm"],
+  ["dom-pay", "mx-pay"],
+  ["sub-devpay", "web-pay"],
+  ["sub-payapi", "web-payapi"],
+  ["sub-payadm", "web-payadm"],
   ["web-pay", "ip-54"],
   ["sub-dbpay", "ip-54"],
+  ["web-payapi", "ip-18"],
+  ["web-payadm", "ip-18"],
+
+  // cloudvault.acmetech.io
+  ["dom-vault", "sub-s3pub"],
+  ["dom-vault", "sub-bak"],
+  ["dom-vault", "sub-minio"],
+  ["dom-vault", "sub-redisv"],
+  ["sub-s3pub", "web-s3pub"],
+  ["sub-minio", "web-minio"],
+  ["web-s3pub", "ip-52"],
+  ["sub-bak", "ip-35"],
+  ["web-minio", "ip-35"],
+  ["sub-redisv", "ip-35"],
+
+  // identity-hub.acme.net
+  ["dom-iam", "sub-sso"],
+  ["dom-iam", "sub-kc"],
+  ["dom-iam", "sub-ldap"],
+  ["dom-iam", "ns-iam"],
+  ["sub-sso", "web-sso"],
+  ["sub-kc", "web-kc"],
+  ["web-sso", "ip-13"],
+  ["sub-ldap", "ip-13"],
+  ["web-kc", "ip-40"],
+
+  // analytics-edge.net
+  ["dom-data", "sub-graf"],
+  ["dom-data", "sub-prom"],
+  ["dom-data", "sub-es"],
+  ["dom-data", "sub-mongo"],
+  ["dom-data", "sub-bi"],
+  ["sub-graf", "web-graf"],
+  ["sub-bi", "web-bi"],
+  ["web-graf", "ip-65"],
+  ["sub-prom", "ip-65"],
+  ["sub-es", "ip-142"],
+  ["sub-mongo", "ip-142"],
+  ["web-bi", "ip-157"],
 ]
