@@ -6,15 +6,17 @@ import {
   Database,
   GitBranch,
   Globe,
-  Layers,
+  Link2,
+  Lock,
+  Mail,
   Maximize2,
+  Minimize2,
   Minus,
   Monitor,
   Network,
   Orbit,
   Plus,
-  RefreshCw,
-  Router,
+  RotateCcw,
   Search,
   Server,
   Sparkles,
@@ -62,119 +64,68 @@ const LAYOUT_OPTIONS: Array<{
   { id: "organic", label: "Organic", icon: Sparkles },
 ]
 
-const SEVERITIES = ["Critical", "High", "Medium", "Low", "Informational"] as const
-const REL_TYPES = [
-  "HAS_SUBDOMAIN",
-  "RESOLVES_TO",
-  "HAS_DNS_RECORD",
-  "EXPOSES",
-  "RUNS",
-  "IDENTIFIED_AS",
-  "USES_CERTIFICATE",
-  "HOSTS",
-  "HAS_FINDING",
-] as const
-
-const RING1_NAMES = ["api.example.com", "admin.example.com", "mail.example.com", "dev.example.com", "app.example.com"]
-const RING2_NAMES = [
-  "portal.example.com", "staging.example.com", "cdn.example.com", "auth.example.com", "dashboard.example.com",
-  "docs.example.com", "status.example.com", "sso.example.com", "metrics.example.com", "edge.example.com",
-]
-const RING3_NAMES = [
-  "v1.example.com", "v2.example.com", "beta.example.com", "billing.example.com", "webhooks.example.com",
-  "assets.example.com", "media.example.com", "static.example.com", "search.example.com", "reports.example.com",
-  "sandbox.example.com", "qa.example.com", "ci.example.com", "git.example.com", "registry.example.com",
-]
-const RING4_NAMES = [
-  "vpn.example.com", "gw.example.com", "relay.example.com", "mx2.example.com", "imap.example.com",
-  "smtp.example.com", "support.example.com", "help.example.com", "community.example.com", "blog.example.com",
-  "shop.example.com", "checkout.example.com", "pay.example.com", "partner.example.com", "internal.example.com",
-]
-
-interface SubdomainDetails {
-  ip: string
-  dns: string[]
-  ports: string[]
-  services: string[]
-  tech: string[]
-  ssl: { issuer: string; status: string; hostname: string; expiry: string } | null
-  web: { url: string; status: string; title: string } | null
-  finding: { title: string; severity: string; affected: string; status: string } | null
+function getLayerColor(
+  layer: TopologyLayerNode["layer"],
+  isDark: boolean
+) {
+  switch (layer) {
+    case "DOMAIN":
+      return isDark ? "#38BDF8" : "#0284C7"
+    case "SUBDOMAIN":
+      return isDark ? "#818CF8" : "#4F46E5"
+    case "WEB APPLICATION":
+      return isDark ? "#34D399" : "#059669"
+    case "IP ADDRESS":
+      return isDark ? "#FBBF24" : "#D97706"
+    case "NAME SERVER":
+      return isDark ? "#C084FC" : "#7C3AED"
+    case "MAIL SERVER":
+      return isDark ? "#FB7185" : "#E11D48"
+  }
 }
 
-const SUBDOMAIN_DETAILS: Record<string, SubdomainDetails> = {
-  "api.example.com": {
-    ip: "192.0.2.10",
-    dns: ["A: 192.0.2.10", "CNAME: api-edge.example.net"],
-    ports: ["443 / HTTPS", "8080 / HTTP"],
-    services: ["HTTPS", "HTTP"],
-    tech: ["Nginx", "Node.js"],
-    ssl: { issuer: "Let's Encrypt", status: "Valid", hostname: "api.example.com", expiry: "2027-03-15" },
-    web: { url: "https://api.example.com", status: "200", title: "API Gateway" },
-    finding: { title: "Missing security header", severity: "Medium", affected: "api.example.com", status: "Open" },
-  },
-  "admin.example.com": {
-    ip: "192.0.2.20",
-    dns: ["A: 192.0.2.20"],
-    ports: ["443 / HTTPS"],
-    services: ["HTTPS"],
-    tech: ["Nginx"],
-    ssl: { issuer: "Let's Encrypt", status: "Valid", hostname: "admin.example.com", expiry: "2027-05-01" },
-    web: { url: "https://admin.example.com", status: "200", title: "Admin Console" },
-    finding: null,
-  },
-  "mail.example.com": {
-    ip: "192.0.2.30",
-    dns: ["MX: mail.example.com", "A: 192.0.2.30"],
-    ports: ["25 / SMTP", "465 / SMTPS", "993 / IMAPS"],
-    services: ["SMTP", "SMTPS", "IMAPS"],
-    tech: ["Postfix"],
-    ssl: { issuer: "Let's Encrypt", status: "Valid", hostname: "mail.example.com", expiry: "2027-04-12" },
-    web: null,
-    finding: { title: "Illustrative Low severity finding", severity: "Low", affected: "mail.example.com", status: "Open" },
-  },
-  "dev.example.com": {
-    ip: "192.0.2.10",
-    dns: ["A: 192.0.2.10"],
-    ports: ["443 / HTTPS", "8080 / HTTP"],
-    services: ["HTTPS", "HTTP"],
-    tech: ["Nginx", "Node.js"],
-    ssl: { issuer: "Let's Encrypt", status: "Valid", hostname: "dev.example.com", expiry: "2027-02-20" },
-    web: { url: "https://dev.example.com", status: "200", title: "Developer Sandbox" },
-    finding: { title: "Illustrative High severity finding", severity: "High", affected: "dev.example.com", status: "Open" },
-  },
-}
-
-const CENTER_X = 600
-const CENTER_Y = 450
-const RING_RADII = [215, 300, 385, 475]
-
-interface GraphNode {
-  id: string
-  name: string
-  category: string
-  x: number
-  y: number
-  severity: string
-  info?: string
-  countLabel?: string
-  isOverviewCategory?: boolean
-  isCenterFocus?: boolean
-  isRingHub?: boolean
-  isWebRingChild?: boolean
-  groupItems?: string[]
-  shortLabel?: string
-  ringColor?: string
-  details?: SubdomainDetails
-  parentSub?: GraphNode
-}
-
-interface GraphEdge {
-  from: string
-  to: string
+function LayerIcon({
+  layer,
+  label,
+  color,
+}: {
+  layer: TopologyLayerNode["layer"]
   label: string
-  subtle?: boolean
+  color: string
+}) {
+  const cls = "h-[20px] w-[20px]"
+  const lower = label.toLowerCase()
+  if (lower.includes("db") || lower.includes("postgres") || lower.includes("redis")) {
+    return <Database className={cls} style={{ color }} />
+  }
+  if (lower.includes("s3") || lower.includes("aws") || lower.includes("cloud")) {
+    return <Cloud className={cls} style={{ color }} />
+  }
+  switch (layer) {
+    case "DOMAIN":
+      return <Globe className={cls} style={{ color }} />
+    case "SUBDOMAIN":
+      return <Link2 className={cls} style={{ color }} />
+    case "WEB APPLICATION":
+      return <Monitor className={cls} style={{ color }} />
+    case "IP ADDRESS":
+      return <Network className={cls} style={{ color }} />
+    case "MAIL SERVER":
+      return <Mail className={cls} style={{ color }} />
+    case "NAME SERVER":
+    default:
+      return <Server className={cls} style={{ color }} />
+  }
 }
+
+// High-contrast hand cursors for light theme (visible over pure white canvas & borders)
+const LIGHT_GRAB_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="#ffffff" d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path fill="#ffffff" d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path fill="#ffffff" d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path fill="#ffffff" d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`
+)}") 12 12, grab`
+
+const LIGHT_GRABBING_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="#0f172a" d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path fill="#0f172a" d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path fill="#0f172a" d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path fill="#0f172a" d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path fill="#0f172a" d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>`
+)}") 12 12, grabbing`
 
 const CANVAS_W = 1320
 const CANVAS_H = 860
@@ -203,46 +154,10 @@ export function TopologyPanel() {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [assetModalOpen, setAssetModalOpen] = useState(false)
 
-const WEB_ASSETS_50: GraphNode[] = (() => {
-  const list: GraphNode[] = []
-  WEB_ASSET_RING_CENTERS.forEach((rc, rIdx) => {
-    for (let i = 0; i < 10; i++) {
-      const assetNum = rIdx * 10 + i + 1
-      const prefix = WEB_ASSET_PREFIXES[assetNum - 1] || `web-${assetNum}`
-      const hostname = `${prefix}.example.com`
-      const nodeAngle = -Math.PI / 2 + (i / 10) * Math.PI * 2
-      const ip = `192.0.2.${10 + assetNum}`
-      const hasFinding = assetNum % 7 === 0 || assetNum === 2 || assetNum === 15
-      const sev = assetNum === 2 ? "Critical" : assetNum % 14 === 0 ? "High" : hasFinding ? "Medium" : "Informational"
-      list.push({
-        id: `web-asset-${assetNum}`,
-        name: hostname,
-        shortLabel: `${assetNum}. ${prefix}`,
-        category: "web",
-        ringColor: rc.color,
-        x: rc.cx + Math.cos(nodeAngle) * WEB_RING_RADIUS,
-        y: rc.cy + Math.sin(nodeAngle) * WEB_RING_RADIUS,
-        isWebRingChild: true,
-        severity: sev,
-        info: `Web Asset #${assetNum} (Ring ${rc.ringNum}) · ${ip} · ${rc.port}`,
-        details: {
-          ip,
-          dns: [`A: ${ip}`, `CNAME: edge-${rc.ringNum}.example.net`],
-          ports: [rc.port, "80 / HTTP"],
-          services: [rc.svc, "HTTP"],
-          tech: rc.tech,
-          ssl: { issuer: "Let's Encrypt", status: "Valid", hostname, expiry: "2027-08-15" },
-          web: { url: `https://${hostname}`, status: "200", title: `${prefix.toUpperCase()} Service (#${assetNum})` },
-          finding: hasFinding
-            ? {
-                title: assetNum === 2 ? "Exposed API introspection endpoint" : "Missing Content-Security-Policy header",
-                severity: sev,
-                affected: hostname,
-                status: "Open",
-              }
-            : null,
-        },
-      })
+  useEffect(() => {
+    if (!assetModalOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAssetModalOpen(false)
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
@@ -310,13 +225,9 @@ const WEB_ASSETS_50: GraphNode[] = (() => {
     [visibleNodes, layoutPositions, nodeOffsets]
   )
 
-export function TopologyPanel() {
-  const [showFilters, setShowFilters] = useState(true)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [searchInput, setSearchInput] = useState("")
-  const [exactSearchQuery, setExactSearchQuery] = useState("")
-  const [visibleCategories, setVisibleCategories] = useState<Set<string>>(
-    () => new Set(ASSET_CATEGORIES.map((c) => c.id))
+  const nodeById = useMemo(
+    () => new Map(positionedNodes.map((n) => [n.id, n])),
+    [positionedNodes]
   )
 
   // Live "Find Node" matches across the entire 4-tier hierarchy (including collapsed nodes)
@@ -404,12 +315,7 @@ export function TopologyPanel() {
     [graph, expandedNodeIds, domainFilter, layoutMode, nodeOffsets, zoom]
   )
 
-  const [focusedCategoryId, setFocusedCategoryId] = useState<string | null>(null)
-  const [focusedSubdomainId, setFocusedSubdomainId] = useState<string | null>(null)
-  const [showDomainCategories, setShowDomainCategories] = useState(false)
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>("domain-example.com")
-  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
-  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null)
+  const focusId = hoveredId ?? selectedId
 
   // Full upstream/downstream path tracing inside the visible subtree
   const activePath = useMemo(() => {
@@ -506,43 +412,26 @@ export function TopologyPanel() {
             relation: relLabel(selectedNode, toNode),
             node: toNode,
           })
-          slice.forEach((asset, i) => {
-            const nodeAngle = -Math.PI / 2 + (i / Math.max(1, slice.length)) * Math.PI * 2
-            const itemId = `${activeCat.id}-${asset.id}`
-            nodes.push({
-              ...asset,
-              id: itemId,
-              category: activeCat.category,
-              ringColor: rc.color,
-              x: cx + Math.cos(nodeAngle) * circleRadius,
-              y: cy + Math.sin(nodeAngle) * circleRadius,
-            })
-            edges.push({
-              from: hubId,
-              to: itemId,
-              label: activeCat.rel,
-              subtle: true,
-            })
-          })
-        })
-        groupOffset += levelCapacity
-        levelIdx += 1
-        levelCapacity += 2
+        }
       }
-      return { nodes, edges }
     }
     return out
   }, [selectedNode, graph])
 
-    const rootNode: GraphNode = {
-      id: "domain-example.com",
-      name: "example.com",
-      category: "domain",
-      x: focusedSubdomainId ? CENTER_X - 310 : CENTER_X,
-      y: focusedSubdomainId ? CENTER_Y - 210 : CENTER_Y,
-      severity: "Informational",
-      info: "Main Domain · Click Web Assets to explore its 50 child assets across 5 rings",
+  const selectedSecurityScore = useMemo(() => {
+    if (!selectedNode) return 0
+    switch (selectedNode.risk) {
+      case "Critical":
+        return 42
+      case "High":
+        return 64
+      case "Medium":
+        return 78
+      case "Clean":
+      default:
+        return 94
     }
+  }, [selectedNode])
 
   const selectedInterfaces = useMemo(() => {
     if (!selectedNode) return []
@@ -552,82 +441,34 @@ export function TopologyPanel() {
     return ["alb-ingress-01", "waf-proxy-edge"]
   }, [selectedNode])
 
-    const nodes: GraphNode[] = [rootNode]
-    const edges: GraphEdge[] = []
-    if (showDomainCategories && !exactSearchQuery) {
-      OVERVIEW_CATEGORIES.forEach((cat, idx) => {
-        const angle = -Math.PI / 2 + (idx / OVERVIEW_CATEGORIES.length) * Math.PI * 2
-        nodes.push({
-          ...cat,
-          x: CENTER_X + Math.cos(angle) * 115,
-          y: CENTER_Y + Math.sin(angle) * 115,
-          isOverviewCategory: true,
-        })
-        edges.push({ from: rootNode.id, to: cat.id, label: cat.rel })
-      })
-    }
-    if (!showDomainCategories || exactSearchQuery) {
-      SUBDOMAINS.forEach((s) => {
-        nodes.push(s)
-        edges.push({ from: rootNode.id, to: s.id, label: "HAS_SUBDOMAIN", subtle: true })
-      })
-    }
-    return { nodes, edges }
-  }, [focusedCategoryId, focusedSubdomainId, exactSearchQuery, showDomainCategories])
+  const selectedIpAddress = useMemo(() => {
+    if (!selectedNode) return "—"
+    if (selectedNode.layer === "IP ADDRESS") return selectedNode.label
+    if (selectedServiceMatch?.ip) return selectedServiceMatch.ip
+    const connectedIp = relationships.find((r) => r.node.layer === "IP ADDRESS")
+    if (connectedIp) return connectedIp.node.label
+    return "198.51.100.14"
+  }, [selectedNode, selectedServiceMatch, relationships])
 
-  const filteredNodes = useMemo(() => {
-    const q = exactSearchQuery.trim().toLowerCase()
-    return graph.nodes.filter((n) => {
-      if (!visibleCategories.has(n.category)) return false
-      if (!visibleSeverities.has(n.severity || "Informational")) return false
-      if (q && n.category !== "domain" && !focusedCategoryId && !focusedSubdomainId) {
-        return n.name.toLowerCase().includes(q)
-      }
-      return true
-    })
-  }, [graph.nodes, visibleCategories, visibleSeverities, exactSearchQuery, focusedCategoryId, focusedSubdomainId])
-
-  const nodeMap = useMemo(() => new Map(filteredNodes.map((n) => [n.id, n])), [filteredNodes])
-  const filteredEdges = useMemo(
-    () =>
-      graph.edges.filter(
-        (e) => nodeMap.has(e.from) && nodeMap.has(e.to) && visibleRelTypes.has(e.label)
-      ),
-    [graph.edges, nodeMap, visibleRelTypes]
+  const selectedIsUnresolved = useMemo(
+    () => selectedNode?.meta.toLowerCase().includes("no dns") ?? false,
+    [selectedNode]
   )
 
-  const selectedNode =
-    (selectedNodeId && nodeMap.get(selectedNodeId)) ||
-    graph.nodes.find((n) => n.id === selectedNodeId) ||
-    graph.nodes[0]
+  const activeLayers = useMemo(() => {
+    const present = new Set(positionedNodes.map((n) => n.layer))
+    return LAYER_ORDER.filter((l) => present.has(l))
+  }, [positionedNodes])
 
-  const hoveredNode = hoveredNodeId ? nodeMap.get(hoveredNodeId) ?? null : null
+  const criticalCount = useMemo(
+    () => positionedNodes.filter((n) => n.risk === "Critical").length,
+    [positionedNodes]
+  )
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const q = searchInput.trim()
-    if (!q) {
-      setExactSearchQuery("")
-      return
-    }
-    const ql = q.toLowerCase()
-    if (ql === "example.com") {
-      setFocusedCategoryId(null)
-      setFocusedSubdomainId(null)
-      setSelectedNodeId("domain-example.com")
-      return
-    }
-    const exactSub = SUBDOMAINS.find((s) => s.name.toLowerCase() === ql)
-    if (exactSub) {
-      setFocusedCategoryId(null)
-      setFocusedSubdomainId(exactSub.id)
-      setSelectedNodeId(exactSub.id)
-      setZoom(0.85)
-      setPan({ x: 0, y: 0 })
-      return
-    }
-    setExactSearchQuery(q)
-  }
+  const highCount = useMemo(
+    () => positionedNodes.filter((n) => n.risk === "High").length,
+    [positionedNodes]
+  )
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
@@ -652,6 +493,7 @@ export function TopologyPanel() {
             {positionedNodes.length}/{graph.allNodes.length} Nodes · {visibleEdges.length} Links
           </span>
         </div>
+      </div>
 
       <div
         className={
@@ -810,7 +652,7 @@ export function TopologyPanel() {
                 ...graph.domainIds.map((d) => ({ value: d, label: d })),
               ]}
             />
-          </form>
+          </div>
 
           {/* Left Side Vertical Action Rail: Expand/Collapse + Layout Modes */}
           <div
@@ -1255,19 +1097,12 @@ export function TopologyPanel() {
             </div>
           )}
         </div>
-      </div>
 
-      {/* B. DISCOVERY SUMMARY CARDS */}
-      <div className="grid shrink-0 grid-cols-2 gap-2.5 border-b border-white/[0.06] bg-[#111622] px-4 py-2 sm:grid-cols-4">
-        {[
-          { label: "Total Subdomains", value: 45, icon: Network, cls: "bg-indigo-500/15 text-indigo-400" },
-          { label: "IP Addresses", value: 18, icon: Server, cls: "bg-amber-500/15 text-amber-400" },
-          { label: "Open Ports", value: 32, icon: Router, cls: "bg-violet-500/15 text-violet-400" },
-          { label: "Security Findings", value: 12, icon: ShieldAlert, cls: "bg-red-500/15 text-red-400" },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="flex items-center justify-between rounded border border-white/[0.08] bg-[#161C2A] px-3 py-2"
+        {/* Docked Right-Side Node Details Panel */}
+        {selectedNode && (
+          <aside
+            aria-label={`Node details for ${selectedNode.label}`}
+            className="flex h-full w-[310px] shrink-0 flex-col border-l border-border bg-card text-foreground sm:w-[330px]"
           >
             {/* Header with Layer Icon Box + Title + Subtitle */}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5">
@@ -1306,37 +1141,13 @@ export function TopologyPanel() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <span className="text-base font-semibold text-white tabular-nums">{stat.value}</span>
-          </div>
-        ))}
-      </div>
 
-      {/* MAIN 3-COLUMN WORKSPACE */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* C. LEFT SIDEBAR – LEGEND & FILTERS */}
-        {showFilters && (
-          <aside className="flex w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-white/[0.06] bg-[#111622] p-3">
-            <div>
-              <div className="mb-2 flex items-center justify-between border-b border-white/[0.06] pb-1.5">
-                <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                  Asset Type Filters
-                </span>
-                <div className="flex items-center gap-1 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCategories(new Set(ASSET_CATEGORIES.map((c) => c.id)))}
-                    className="text-sky-400 hover:underline"
-                  >
-                    Show All
-                  </button>
-                  <span className="text-slate-600">/</span>
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCategories(new Set())}
-                    className="text-slate-400 hover:underline"
-                  >
-                    Hide All
-                  </button>
+            {/* Scrollable Detail Sections */}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-[12.5px]">
+              {/* ASSET INFORMATION */}
+              <div>
+                <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Asset Information
                 </div>
                 <div className="space-y-2.5 rounded-[8px] border border-border bg-muted/20 p-3.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1398,40 +1209,35 @@ export function TopologyPanel() {
                       <span className="w-6 text-right font-semibold tabular-nums text-foreground">
                         {selectedSecurityScore}
                       </span>
-                      <span className="truncate text-xs text-slate-200">{cat.label}</span>
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-400">{cat.count}</span>
-                  </label>
-                ))}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div className="border-t border-white/[0.06] pt-3">
-              <div className="mb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                Severity Filters
+              {/* NETWORK INFORMATION */}
+              <div>
+                <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Network Information
+                </div>
+                <div className="rounded-[8px] border border-border bg-muted/20 p-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-2.5">
+                    <span className="text-muted-foreground">IP Address</span>
+                    <span className="font-mono text-[12px] font-medium tabular-nums text-foreground">
+                      {selectedIpAddress}
+                    </span>
+                  </div>
+                  <div className="border-t border-border pt-2.5">
+                    <div className="mb-1.5 text-[11.5px] text-muted-foreground">
+                      Network Interfaces
+                    </div>
+                    <div className="space-y-1 font-mono text-[11.5px] text-foreground">
+                      {selectedInterfaces.map((iface) => (
+                        <div key={iface}>{iface}</div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-1">
-                {SEVERITIES.map((sev) => (
-                  <label
-                    key={sev}
-                    className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-0.5 hover:bg-white/[0.04]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={visibleSeverities.has(sev)}
-                      onChange={(e) => {
-                        const next = new Set(visibleSeverities)
-                        if (e.target.checked) next.add(sev)
-                        else next.delete(sev)
-                        setVisibleSeverities(next)
-                      }}
-                      className="rounded border-white/20 bg-[#161C2A] text-sky-500"
-                    />
-                    <span className="text-xs text-slate-200">{sev}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
 
               {/* RELATIONSHIPS */}
               <div>
@@ -1488,8 +1294,6 @@ export function TopologyPanel() {
                 </div>
               </div>
             </div>
-          </aside>
-        )}
 
             {/* Footer Actions */}
             <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-4 py-3">
@@ -1506,27 +1310,15 @@ export function TopologyPanel() {
               )}
               <button
                 type="button"
-                onClick={resetOverview}
-                className="font-mono text-sky-400 hover:underline"
+                onClick={() => setAssetModalOpen(true)}
+                className="inline-flex items-center justify-center rounded-[6px] bg-primary px-4 py-2 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
-                example.com
+                Asset details
               </button>
-              {(focusedCategoryId || focusedSubdomainId) && (
-                <>
-                  <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
-                  <span className="font-mono text-slate-200">
-                    {focusedCategoryId ? "Web Assets" : focusedSubdomainId?.replace("sub-", "")}
-                  </span>
-                </>
-              )}
-              <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[11px] text-slate-400">
-                {focusedCategoryId
-                  ? "5 Rings · 50 Web Assets"
-                  : focusedSubdomainId
-                    ? "Radial View"
-                    : `Overview · ${OVERVIEW_CATEGORIES.length} Categories · ${SUBDOMAINS.length} Subdomains`}
-              </span>
             </div>
+          </aside>
+        )}
+      </div>
 
       {/* Asset Details Modal Dialog */}
       {assetModalOpen && selectedNode && (
@@ -1553,390 +1345,137 @@ export function TopologyPanel() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  if (focusedCategoryId) resetOverview()
-                  else {
-                    setFocusedCategoryId("cat-web-assets")
-                    setFocusedSubdomainId(null)
-                    setSelectedNodeId("cat-web-assets")
-                    setZoom(0.56)
-                    setPan({ x: 0, y: 0 })
-                  }
-                }}
-                className="text-sky-400 hover:underline"
+                aria-label="Close dialog"
+                onClick={() => setAssetModalOpen(false)}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
-                {focusedCategoryId ? "Exit Web Assets" : "Focus Web Assets"}
-              </button>
-              <span className="text-slate-600">|</span>
-              <button type="button" onClick={resetOverview} className="text-slate-400 hover:text-white">
-                Reset Overview
+                <X className="h-4 w-4" />
               </button>
             </div>
-          </div>
 
-          {/* Graph Viewport */}
-          <div
-            className="relative flex-1 cursor-grab overflow-hidden select-none active:cursor-grabbing"
-            onMouseDown={(e) => {
-              if ((e.target as HTMLElement).closest("button")) return
-              isPanningRef.current = true
-              didPanRef.current = false
-              panStartRef.current = { x: e.clientX - pan.x, y: e.clientY - pan.y }
-            }}
-            onMouseMove={(e) => {
-              if (!isPanningRef.current) return
-              const nx = e.clientX - panStartRef.current.x
-              const ny = e.clientY - panStartRef.current.y
-              if (Math.abs(nx - pan.x) > 4 || Math.abs(ny - pan.y) > 4) {
-                didPanRef.current = true
-              }
-              setPan({ x: nx, y: ny })
-            }}
-            onMouseUp={(e) => {
-              const wasPanning = isPanningRef.current
-              isPanningRef.current = false
-              if (wasPanning && !didPanRef.current && !(e.target as HTMLElement).closest("button")) {
-                navigateBack()
-              }
-            }}
-          >
-            <div
-              className="absolute inset-0 origin-center"
-              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-            >
-              <svg width={1200} height={900} viewBox="0 0 1200 900" className="pointer-events-none overflow-visible">
-                {(() => {
-                  const SECTOR_COUNT = 6
-                  const isOverview = !focusedCategoryId && !focusedSubdomainId && !showDomainCategories
-                  const trunkHubs = new Map<number, { x: number; y: number; angle: number; hovered: boolean }>()
-                  if (isOverview) {
-                    filteredEdges.forEach((e) => {
-                      if (!e.subtle) return
-                      const n2 = nodeMap.get(e.to)
-                      if (!n2) return
-                      const angle = Math.atan2(n2.y - CENTER_Y, n2.x - CENTER_X)
-                      const norm = (angle + Math.PI * 2) % (Math.PI * 2)
-                      const sector = Math.floor((norm / (Math.PI * 2)) * SECTOR_COUNT) % SECTOR_COUNT
-                      if (!trunkHubs.has(sector)) {
-                        const hubAngle = ((sector + 0.5) / SECTOR_COUNT) * Math.PI * 2
-                        trunkHubs.set(sector, {
-                          x: CENTER_X + Math.cos(hubAngle) * 84,
-                          y: CENTER_Y + Math.sin(hubAngle) * 84,
-                          angle: hubAngle,
-                          hovered: false,
-                        })
-                      }
-                      if (hoveredNodeId && (hoveredNodeId === e.from || hoveredNodeId === e.to)) {
-                        trunkHubs.get(sector)!.hovered = true
-                      }
-                    })
-                  }
-
-                  const trunkLines = Array.from(trunkHubs.entries()).map(([sector, hub]) => (
-                    <path
-                      key={`trunk-${sector}`}
-                      d={`M ${CENTER_X} ${CENTER_Y} L ${hub.x.toFixed(1)} ${hub.y.toFixed(1)}`}
-                      fill="none"
-                      stroke={hub.hovered ? "#3B82F6" : "#D1D5DB"}
-                      strokeWidth={hub.hovered ? 1.6 : 0.75}
-                      strokeOpacity={hub.hovered ? 0.95 : 0.65}
-                      className="transition-colors duration-150"
-                    />
-                  ))
-
-                  const edgePaths = [...filteredEdges]
-                    .sort((a, b) => {
-                      const aHov = hoveredNodeId && (a.from === hoveredNodeId || a.to === hoveredNodeId) ? 1 : 0
-                      const bHov = hoveredNodeId && (b.from === hoveredNodeId || b.to === hoveredNodeId) ? 1 : 0
-                      return aHov - bHov
-                    })
-                    .map((edge, idx) => {
-                      const n1 = nodeMap.get(edge.from)
-                      const n2 = nodeMap.get(edge.to)
-                      if (!n1 || !n2) return null
-                      const isHoveredEdge =
-                        Boolean(hoveredNodeId) &&
-                        (hoveredNodeId === edge.from || hoveredNodeId === edge.to)
-
-                      let startX = n1.x
-                      let startY = n1.y
-                      let d = ""
-                      if (isOverview && edge.subtle) {
-                        const angle = Math.atan2(n2.y - CENTER_Y, n2.x - CENTER_X)
-                        const norm = (angle + Math.PI * 2) % (Math.PI * 2)
-                        const sector = Math.floor((norm / (Math.PI * 2)) * SECTOR_COUNT) % SECTOR_COUNT
-                        const hub = trunkHubs.get(sector)
-                        if (hub) {
-                          startX = hub.x
-                          startY = hub.y
-                          const distFromHub = Math.hypot(n2.x - startX, n2.y - startY) || 1
-                          const c1x = startX + Math.cos(hub.angle) * (distFromHub * 0.42)
-                          const c1y = startY + Math.sin(hub.angle) * (distFromHub * 0.42)
-                          const c2x = n2.x - Math.cos(angle) * (distFromHub * 0.32)
-                          const c2y = n2.y - Math.sin(angle) * (distFromHub * 0.32)
-                          d = `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${n2.x.toFixed(1)} ${n2.y.toFixed(1)}`
-                        }
-                      }
-
-                      if (!d) {
-                        const dx = n2.x - startX
-                        const dy = n2.y - startY
-                        const dist = Math.hypot(dx, dy) || 1
-                        const curveOffset = Math.min(22, dist * 0.12)
-                        const perpX = -dy / dist
-                        const perpY = dx / dist
-                        const c1x = startX + dx * 0.35 + perpX * curveOffset
-                        const c1y = startY + dy * 0.35 + perpY * curveOffset
-                        const c2x = startX + dx * 0.68 + perpX * (curveOffset * 0.45)
-                        const c2y = startY + dy * 0.68 + perpY * (curveOffset * 0.45)
-                        d = `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${n2.x.toFixed(1)} ${n2.y.toFixed(1)}`
-                      }
-                      return (
-                        <path
-                          key={`${edge.from}-${edge.to}-${idx}`}
-                          d={d}
-                          fill="none"
-                          stroke={isHoveredEdge ? "#3B82F6" : "#D1D5DB"}
-                          strokeWidth={isHoveredEdge ? 1.6 : 0.75}
-                          strokeOpacity={isHoveredEdge ? 0.95 : edge.subtle ? 0.45 : 0.65}
-                          className="transition-colors duration-150"
-                        />
-                      )
-                    })
-
-                  return (
-                    <>
-                      {trunkLines}
-                      {edgePaths}
-                    </>
-                  )
-                })()}
-              </svg>
-
-              <div className="absolute top-0 left-0 z-10 h-[900px] w-[1200px]">
-                {filteredNodes.map((node) => {
-                  const catMeta = ASSET_CATEGORIES.find((c) => c.id === node.category) || ASSET_CATEGORIES[1]
-                  const isSelected = selectedNodeId === node.id
-                  const isMain = node.id === "domain-example.com"
-                  return (
-                    <button
-                      key={node.id}
-                      type="button"
-                      onMouseEnter={(e) => {
-                        setHoveredNodeId(node.id)
-                        setTooltipPos({ x: e.clientX + 12, y: e.clientY + 12 })
-                      }}
-                      onMouseLeave={() => {
-                        setHoveredNodeId(null)
-                        setTooltipPos(null)
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        if (node.id === "domain-example.com") {
-                          setShowDomainCategories((v) => !v)
-                          setSelectedNodeId("domain-example.com")
-                          return
-                        }
-                        if (node.isOverviewCategory) {
-                          if (focusedCategoryId === node.id) resetOverview()
-                          else {
-                            setFocusedCategoryId(node.id)
-                            setFocusedSubdomainId(null)
-                            setSelectedNodeId(node.id)
-                            setZoom(0.56)
-                            setPan({ x: 0, y: 0 })
-                          }
-                          return
-                        }
-                        if (node.category === "subdomain") {
-                          if (focusedSubdomainId === node.id) {
-                            navigateBack()
-                            return
-                          }
-                          setFocusedCategoryId(null)
-                          setShowDomainCategories(false)
-                          setFocusedSubdomainId(node.id)
-                          setSelectedNodeId(node.id)
-                          setZoom(0.85)
-                          setPan({ x: 0, y: 0 })
-                          return
-                        }
-                        if (selectedNodeId === node.id) {
-                          navigateBack()
-                          return
-                        }
-                        setSelectedNodeId(node.id)
-                      }}
-                      style={{ left: `${node.x}px`, top: `${node.y}px` }}
-                      className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center focus:outline-none"
-                    >
-                      {isMain ? (
-                        <>
-                          <div
-                            className={`flex h-14 w-14 items-center justify-center rounded-full bg-sky-600 text-white shadow-md ${
-                              isSelected ? "ring-2 ring-sky-400 ring-offset-2 ring-offset-[#0B0F18]" : ""
-                            }`}
-                          >
-                            <Globe className="h-6 w-6" />
-                          </div>
-                          <span className="mt-1 rounded border border-white/15 bg-[#161C2A] px-2 py-0.5 font-mono text-[11px] text-white whitespace-nowrap">
-                            {node.name}
-                          </span>
-                        </>
-                      ) : node.isRingHub && node.groupItems ? (
-                        <div
-                          className={`flex h-52 w-52 flex-col items-center justify-center rounded-full border bg-[#161C2A]/95 p-4 text-center shadow-md ${
-                            isSelected ? "border-sky-400 ring-2 ring-sky-400/30" : "border-white/15"
-                          }`}
-                          style={{ borderColor: isSelected ? undefined : node.ringColor }}
-                        >
-                          <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: node.ringColor }} />
-                            <span>{node.groupItems.length} assets</span>
-                          </div>
-                          <div className="flex w-full flex-col gap-0.5 overflow-hidden">
-                            {node.groupItems.map((itemName) => (
-                              <span
-                                key={itemName}
-                                className="truncate font-mono text-[10px] leading-tight text-slate-200"
-                              >
-                                {itemName}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      ) : node.isRingHub ? (
-                        <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#161C2A] px-2.5 py-1 text-[11px] text-white whitespace-nowrap">
-                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: node.ringColor }} />
-                          {node.name}
-                        </div>
-                      ) : (
-                        <>
-                          <div
-                            className={`flex h-8 w-8 items-center justify-center rounded-full border bg-[#161C2A] ${catMeta.color} ${
-                              isSelected ? "border-sky-400 ring-2 ring-sky-400/30" : "border-white/15"
-                            }`}
-                          >
-                            <CategoryIcon category={node.category} className="h-4 w-4" />
-                          </div>
-                          <span className="mt-0.5 rounded border border-white/10 bg-[#161C2A]/95 px-1.5 py-0.5 font-mono text-[10.5px] text-slate-200 whitespace-nowrap">
-                            {node.isOverviewCategory && node.countLabel
-                              ? `${node.name} (${node.countLabel.replace(/[^0-9]/g, "")})`
-                              : node.shortLabel ?? node.name}
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {filteredNodes.length === 0 && (
-              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0B0F18] p-6 text-center">
-                <p className="text-sm font-medium text-white">No matching assets found</p>
-                <button
-                  type="button"
-                  onClick={resetOverview}
-                  className="mt-3 rounded bg-sky-600 px-3 py-1.5 text-xs font-medium text-white"
-                >
-                  Reset Filters
-                </button>
-              </div>
-            )}
-
-            {hoveredNode && tooltipPos && (
-              <div
-                style={{ left: tooltipPos.x, top: tooltipPos.y }}
-                className="pointer-events-none fixed z-40 w-56 rounded-md border border-white/15 bg-[#161C2A] p-2.5 shadow-lg"
-              >
-                <div className="text-xs font-medium text-white">{hoveredNode.name}</div>
-                <div className="mt-0.5 text-[11px] text-slate-400">{hoveredNode.info}</div>
-              </div>
-            )}
-          </div>
-        </main>
-
-        {/* G. RIGHT SIDEBAR – ASSET DETAILS */}
-        <aside className="flex w-76 shrink-0 flex-col overflow-y-auto border-l border-white/[0.06] bg-[#111622]">
-          <div className="flex items-start justify-between gap-2 border-b border-white/[0.06] p-3.5">
-            <div className="min-w-0">
-              <span className="text-[11px] font-medium tracking-wider text-sky-400 uppercase">
-                {ASSET_CATEGORIES.find((c) => c.id === selectedNode?.category)?.label ?? "Asset"}
-              </span>
-              <h3 className="truncate text-sm font-semibold text-white">{selectedNode?.name}</h3>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-[#161C2A] px-2 py-0.5 text-[11px] text-slate-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Active
-            </span>
-          </div>
-
-          <div className="flex-1 divide-y divide-white/[0.06]">
-            <details open className="group">
-              <summary className="flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-medium text-white hover:bg-white/[0.03]">
-                <span>Overview</span>
-                <ChevronDown className="h-4 w-4 text-slate-400" />
-              </summary>
-              <div className="space-y-1.5 px-3.5 pb-3 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Asset Name</span>
-                  <span className="font-mono text-slate-200">{selectedNode?.name}</span>
+            {/* Dialog Scrollable Content */}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-[12.5px]">
+              {/* ADDRESSES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Addresses
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Status</span>
-                  <span className="text-emerald-400">Active</span>
+                <div className="font-medium text-foreground">
+                  {selectedNode.label}
                 </div>
-                {selectedNode?.details?.ip && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">IP Address</span>
-                    <span className="font-mono text-slate-200">{selectedNode.details.ip}</span>
-                  </div>
+              </section>
+
+              {/* DETAILS */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Details
+                </div>
+                {selectedNode.meta ? (
+                  <div className="text-foreground/90">{selectedNode.meta}</div>
+                ) : (
+                  <div className="text-muted-foreground">No details recorded.</div>
                 )}
-              </div>
-            </details>
+              </section>
 
-            {selectedNode?.details && (
-              <>
-                <details open>
-                  <summary className="flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-medium text-white hover:bg-white/[0.03]">
-                    <span>Ports & Services</span>
-                    <ChevronDown className="h-4 w-4 text-slate-400" />
-                  </summary>
-                  <div className="space-y-1 px-3.5 pb-3 font-mono text-[11px] text-slate-300">
-                    {selectedNode.details.ports.map((p) => (
-                      <div key={p}>{p}</div>
-                    ))}
-                  </div>
-                </details>
-
-                <details open>
-                  <summary className="flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-medium text-white hover:bg-white/[0.03]">
-                    <span>Security Findings</span>
-                    <ChevronDown className="h-4 w-4 text-slate-400" />
-                  </summary>
-                  <div className="px-3.5 pb-3 text-xs">
-                    {selectedNode.details.finding ? (
-                      <div className="rounded border border-red-500/30 bg-red-500/10 p-2 text-red-300">
-                        <div className="font-medium">{selectedNode.details.finding.title}</div>
-                        <div className="mt-0.5 text-[11px]">
-                          Severity: {selectedNode.details.finding.severity}
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="text-slate-400">None in this illustrative dataset.</span>
+              {/* OPEN SERVICES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Open Services
+                </div>
+                {selectedServiceMatch ? (
+                  <div className="flex flex-wrap items-center gap-2 text-foreground/90">
+                    <span className="rounded-[4px] border border-border bg-muted/50 px-2 py-0.5 font-mono text-[11.5px]">
+                      {selectedServiceMatch.port}/{selectedServiceMatch.protocol}
+                    </span>
+                    {selectedServiceMatch.title && (
+                      <span>{selectedServiceMatch.title}</span>
+                    )}
+                    {selectedServiceMatch.statusCode && (
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        HTTP {selectedServiceMatch.statusCode}
+                      </span>
                     )}
                   </div>
-                </details>
-              </>
-            )}
-          </div>
+                ) : (
+                  <div className="text-muted-foreground">No open services recorded.</div>
+                )}
+              </section>
 
-          <div className="border-t border-white/[0.06] bg-[#161C2A] p-3 text-[11px] text-slate-400">
-            Illustrative prototype data only — not verified Whalvi production scan results.
+              {/* DNS RECORDS */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  DNS Records
+                </div>
+                {selectedServiceMatch ? (
+                  <div className="flex items-center gap-4">
+                    <span className="w-10 font-mono text-[11.5px] font-semibold text-muted-foreground">
+                      {selectedServiceMatch.dnsType}
+                    </span>
+                    <span className="font-mono font-medium tabular-nums text-foreground">
+                      {selectedServiceMatch.dnsValue}
+                    </span>
+                  </div>
+                ) : selectedIpAddress && selectedIpAddress !== "—" ? (
+                  <div className="flex items-center gap-4">
+                    <span className="w-10 font-mono text-[11.5px] font-semibold text-muted-foreground">
+                      A
+                    </span>
+                    <span className="font-mono font-medium tabular-nums text-foreground">
+                      {selectedIpAddress}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No DNS records recorded.</div>
+                )}
+              </section>
+
+              {/* CERTIFICATES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Certificates
+                </div>
+                {selectedServiceMatch?.certificate ? (
+                  <div className="space-y-1 text-foreground/90">
+                    <div className="font-medium">
+                      {selectedServiceMatch.certificate.issuer}
+                    </div>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {selectedServiceMatch.certificate.daysLeft <= 0
+                        ? "Expired"
+                        : `Expires in ${selectedServiceMatch.certificate.daysLeft}d`}{" "}
+                      · {selectedServiceMatch.certificate.tlsVersion}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No certificates recorded.</div>
+                )}
+              </section>
+
+              {/* TECHNOLOGIES */}
+              <section>
+                <div className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Technologies
+                </div>
+                {selectedServiceMatch && selectedServiceMatch.technologies.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedServiceMatch.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-[11.5px] text-foreground"
+                      >
+                        <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tech}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No technologies recorded.</div>
+                )}
+              </section>
+            </div>
           </div>
-        </aside>
-      </div>
+        </div>
+      )}
     </div>
   )
 }
